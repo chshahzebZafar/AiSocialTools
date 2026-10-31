@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSubmission } from "@/lib/submission-store";
+import { createSubmission, DuplicateSubmissionError } from "@/lib/submission-store";
 import { userFromRequest } from "@/lib/supabase";
 import { verifyIdToken } from "@/lib/firebase-admin";
 
@@ -445,6 +445,31 @@ ${Object.entries(summary)
   try {
     await createSubmission(reference, summary as Record<string, unknown>, submitterUid);
   } catch (err) {
+    /*
+     * A duplicate is an answer, not a failure, and the submitter has to hear
+     * it. Everything else here is swallowed on purpose - the reviewer has
+     * already been emailed by this point, so a database that is briefly down
+     * should not lose somebody's submission - but telling them "received" when
+     * we deliberately refused it would be a lie, and they would wait seven days
+     * for a review that was never going to happen.
+     */
+    if (err instanceof DuplicateSubmissionError) {
+      const hit = err.hit;
+      const where =
+        hit.status === "approved" && hit.slug
+          ? `It is listed at /ai-directory/${hit.slug}.`
+          : hit.status === "approved"
+            ? "It is already published."
+            : "It has already been submitted and is being reviewed.";
+      return NextResponse.json(
+        {
+          error: `${hit.name || "That tool"} is already in the directory. ${where} If this is a different tool on the same domain, get in touch and we will sort it out.`,
+          duplicate: true,
+          slug: hit.slug ?? null,
+        },
+        { status: 409 }
+      );
+    }
     // eslint-disable-next-line no-console
     console.warn("[ai-directory submission] failed to persist:", err);
   }

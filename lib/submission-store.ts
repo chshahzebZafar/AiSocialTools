@@ -231,6 +231,21 @@ export type DuplicateHit = {
  * Spam blocks silently with the same wording as any other duplicate, so a
  * spammer learns nothing about what tripped the filter.
  */
+/**
+ * Thrown when a submission would duplicate one that already exists.
+ *
+ * Its own class so a route can answer 409 for this and 500 for a real failure.
+ * Carries the hit, so the message can name what it collided with.
+ */
+export class DuplicateSubmissionError extends Error {
+  readonly hit: DuplicateHit;
+  constructor(hit: DuplicateHit) {
+    super(`${hit.name || "That tool"} is already in the directory.`);
+    this.name = "DuplicateSubmissionError";
+    this.hit = hit;
+  }
+}
+
 export async function findDuplicate(url: string): Promise<DuplicateHit | null> {
   const domain = domainOf(url);
   if (!domain) return null;
@@ -366,6 +381,27 @@ export async function createSubmission(
    */
   status: "new" | "awaiting_payment" = "new"
 ): Promise<void> {
+  /*
+   * The duplicate check lives here, not only in the route that calls this.
+   *
+   * It was in /api/account/submit alone, and /api/submit-ai-tool - the older
+   * anonymous endpoint, still live and reachable even though the page that
+   * used to post to it now redirects away - called this directly without it.
+   * Three duplicates reached the directory that way: contentspilot.com,
+   * arvow.com and argorant.com each listed twice with identical URLs, the
+   * second one slugged "-2" by the collision handling that was never supposed
+   * to be reached.
+   *
+   * Putting it at the single point every path funnels through means the next
+   * route somebody adds cannot forget it. The caller may still check first to
+   * give a better message; this is the backstop, not the user-facing check.
+   */
+  const url = typeof fields.url === "string" ? fields.url : "";
+  if (url) {
+    const hit = await findDuplicate(url);
+    if (hit) throw new DuplicateSubmissionError(hit);
+  }
+
   const db = supabaseAdmin();
   if (!db) {
     const fs = getDb();
