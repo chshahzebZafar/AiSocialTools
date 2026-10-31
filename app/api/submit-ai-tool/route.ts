@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSubmission, DuplicateSubmissionError } from "@/lib/submission-store";
+import { createSubmission, DuplicateSubmissionError, findDuplicate } from "@/lib/submission-store";
 import { userFromRequest } from "@/lib/supabase";
 import { verifyIdToken } from "@/lib/firebase-admin";
 
@@ -288,6 +288,33 @@ export async function POST(req: Request) {
   // lands here regardless, so nothing is silently lost.
   // eslint-disable-next-line no-console
   console.log("[ai-directory submission]", JSON.stringify(summary));
+
+  /*
+   * Duplicates are refused here, before any email goes out.
+   *
+   * createSubmission checks too and is the real guard, but it runs at the very
+   * end - after the reviewer has already been emailed. Refusing there alone
+   * meant every duplicate still put a submission in somebody's inbox for a
+   * listing that was never going to be created. Turnstile has already run by
+   * this point, so this is not a free database lookup for a bot either.
+   */
+  const duplicate = await findDuplicate(String(summary.url ?? ""));
+  if (duplicate) {
+    const where =
+      duplicate.status === "approved" && duplicate.slug
+        ? `It is listed at /ai-directory/${duplicate.slug}.`
+        : duplicate.status === "approved"
+          ? "It is already published."
+          : "It has already been submitted and is being reviewed.";
+    return NextResponse.json(
+      {
+        error: `${duplicate.name || "That tool"} is already in the directory. ${where} If this is a different tool on the same domain, get in touch and we will sort it out.`,
+        duplicate: true,
+        slug: duplicate.slug ?? null,
+      },
+      { status: 409 }
+    );
+  }
 
   // Optional: send email via Resend
   const RESEND_API_KEY = process.env.RESEND_API_KEY;
