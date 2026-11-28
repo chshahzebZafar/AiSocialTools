@@ -35,7 +35,11 @@ export const metadata: Metadata = {
 };
 
 const freeIncludes = [
-  "Submit any AI tool, no account needed",
+  // Said accurately since a reader found the contradiction: this page claimed
+  // no account was needed while Submit a tool has redirected to the account
+  // flow for weeks. The account is what lets someone edit their own listing
+  // and see where it stands, so it is worth naming the reason here.
+  "Submit any AI tool with a free account — so you can edit the listing later",
   "Checked by a person — working link, honest pricing, accurate description",
   "Permanent listing once approved. No expiry, no renewal",
   "Appears in its category, in search, and in any collection it qualifies for",
@@ -162,7 +166,7 @@ export default function PricingPage() {
             </h2>
             <ol className="space-y-5">
               {[
-                ["Submit", "Free, and no account required. Tell us what the tool does and what it costs."],
+                ["Submit", "Free. Create an account, then tell us what the tool does and what it costs."],
                 ["We check it", "A person opens the link, confirms the pricing, and reads enough to write an honest line about it. Featured submissions are reviewed within 30 minutes."],
                 ["You hear back", "An email either way, with a reference. Approved tools go live immediately."],
                 [`Feature it for $${FEATURED_PRICE_USD}`, "Optional, and only offered once your tool is approved. Permanently up top, labelled as sponsored."],

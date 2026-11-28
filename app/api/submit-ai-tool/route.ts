@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSubmission, DuplicateSubmissionError, findDuplicate } from "@/lib/submission-store";
+import { isBlockedEmailDomain, BLOCKED_DOMAIN_MESSAGE } from "@/lib/blocked-domains";
 import { userFromRequest } from "@/lib/supabase";
 import { verifyIdToken } from "@/lib/firebase-admin";
 
@@ -177,6 +178,13 @@ export async function POST(req: Request) {
       { error: "Submitter email is invalid" },
       { status: 400 }
     );
+  }
+  // Agent mailboxes, refused before Turnstile and before any email goes out.
+  // This route takes the address from the body rather than a session, so it is
+  // only as good as what was typed - but a campaign submitting from an agent
+  // inbox has no reason to type anything else.
+  if (isBlockedEmailDomain(body.submitterEmail!)) {
+    return NextResponse.json({ error: BLOCKED_DOMAIN_MESSAGE }, { status: 403 });
   }
   if ((body.tagline?.length ?? 0) > 120) {
     return NextResponse.json(

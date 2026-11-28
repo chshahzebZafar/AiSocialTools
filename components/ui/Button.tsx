@@ -36,6 +36,11 @@ interface ButtonProps
 interface ButtonLinkProps extends BaseProps {
   href: string;
   external?: boolean;
+  /**
+   * Overrides the default on an external link. The directory uses it to say
+   * what a link to a listed tool actually vouches for - see lib/outbound-rel.
+   */
+  rel?: string;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -57,12 +62,13 @@ export function ButtonLink({
   className = "",
   href,
   external,
+  rel,
   children,
 }: ButtonLinkProps) {
   const cls = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
   if (external) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+      <a href={href} target="_blank" rel={rel ?? "noopener noreferrer"} className={cls}>
         {children}
       </a>
     );

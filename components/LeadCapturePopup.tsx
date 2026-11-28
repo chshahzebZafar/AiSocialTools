@@ -1,11 +1,15 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { X, Check, ArrowRight, Mail, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 
 const STORAGE_KEY = "lead_popup_dismissed";
 const DELAY_MS = 5000; // 5 seconds after landing
+
+/** Routes where somebody is working, not reading. */
+const PRIVATE_PATHS = ["/admin", "/account", "/login", "/register"];
 
 const valueProps = [
   "Top AI tool picks — zero noise",
@@ -14,6 +18,7 @@ const valueProps = [
 ];
 
 export default function LeadCapturePopup() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [email, setEmail] = useState("");
@@ -22,6 +27,12 @@ export default function LeadCapturePopup() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // Not on the pages where the reader is working rather than browsing. A
+    // newsletter pitch over your own moderation queue is noise, and over
+    // somebody's sign-in or their own listing it interrupts a job they came
+    // here to finish.
+    if (PRIVATE_PATHS.some((p) => pathname?.startsWith(p))) return;
+
     const dismissed = sessionStorage.getItem(STORAGE_KEY);
     if (dismissed) return;
     const timer = setTimeout(() => {

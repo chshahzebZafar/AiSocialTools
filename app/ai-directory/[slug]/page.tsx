@@ -16,6 +16,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Calendar, Check, Exter
 import type { Metadata } from "next";
 import { getPublishedToolBySlug } from "@/lib/directory-store";
 import { approvedImages } from "@/lib/listing-images";
+import { outboundRel } from "@/lib/outbound-rel";
 import { ListingGallery } from "@/components/ListingGallery";
 
 // Approved submissions are published from Firestore without a deploy, so this
@@ -265,7 +266,7 @@ export default async function AIDirectoryDetailPage({
 
             {/* CTAs — site standard buttons */}
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href={tool.url} external size="lg">
+              <ButtonLink href={tool.url} external rel={outboundRel(tool)} size="lg">
                 Visit {tool.name}
                 <ExternalLink className="w-4 h-4" />
               </ButtonLink>
@@ -528,7 +529,7 @@ export default async function AIDirectoryDetailPage({
                     <a
                       href={tool.url}
                       target="_blank"
-                      rel="noopener noreferrer"
+                      rel={outboundRel(tool)}
                       className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 rounded-md text-sm font-medium transition-colors"
                     >
                       Try {tool.name}

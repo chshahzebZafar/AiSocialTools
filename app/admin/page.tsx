@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StatTile, SubmissionsOverTime, TopCategories } from "@/components/admin/Charts";
 import { ImagesTab } from "@/components/admin/ImagesTab";
+import { AdminShell, type AdminSection } from "@/components/admin/AdminShell";
+import { AccountsSplit } from "@/components/admin/AccountsSplit";
+import { isBlockedEmailDomain } from "@/lib/blocked-domains";
 
 /**
  * Submission inbox.
@@ -100,7 +103,7 @@ export default function AdminPage() {
   const [filter, setFilter] = useState<"all" | Status>("all");
   /** Free vs paid. Separate from status: a listing can be paid and still new. */
   const [plan, setPlan] = useState<"all" | "free" | "featured">("all");
-  const [tab, setTab] = useState<"submissions" | "users" | "screenshots">("submissions");
+  const [tab, setTab] = useState<AdminSection>("overview");
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -213,6 +216,26 @@ export default function AdminPage() {
       .catch(() => setUsersError("Could not read users."));
   }, [tab, users]);
 
+  /**
+   * People vs agent mailboxes, computed from the same list the Accounts tab
+   * shows so the two can never disagree. isBlockedEmailDomain is the one
+   * definition of "agent" in the codebase - the signup gate reads it too.
+   */
+  const accountKinds = useMemo(() => {
+    const out = { human: 0, agent: 0, humanVerified: 0, agentVerified: 0 };
+    for (const u of users ?? []) {
+      const agent = isBlockedEmailDomain(u.email || "");
+      if (agent) {
+        out.agent += 1;
+        if (u.confirmed) out.agentVerified += 1;
+      } else {
+        out.human += 1;
+        if (u.confirmed) out.humanVerified += 1;
+      }
+    }
+    return out;
+  }, [users]);
+
   const stats = useMemo(() => {
     const byStatus = (st: string) => items.filter((i) => (i.status ?? "new") === st).length;
     const featured = items.filter((i) => i.sponsored).length;
@@ -303,43 +326,55 @@ export default function AdminPage() {
     );
   }
 
+  const TITLES: Record<AdminSection, string> = {
+    overview: "Overview",
+    submissions: "Submissions",
+    screenshots: "Screenshots",
+    users: "Accounts",
+  };
+
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <AdminShell
+      section={tab}
+      onSection={setTab}
+      onSignOut={() => void signOut()}
+      badges={{ submissions: stats.waiting }}
+    >
       <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Submissions</h1>
-          <p className="text-sm text-zinc-500">{items.length} total</p>
+          <h1 className="text-xl font-semibold tracking-tight">{TITLES[tab]}</h1>
+          <p className="text-sm text-zinc-500">{items.length} submissions total</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => void load()} className="h-9 px-3 text-sm rounded-md border border-zinc-300 bg-white">
-            Refresh
-          </button>
-          <button onClick={() => void signOut()} className="h-9 px-3 text-sm rounded-md border border-zinc-300 bg-white">
-            Sign out
-          </button>
-        </div>
+        <button onClick={() => void load()} className="h-9 px-3 text-sm rounded-md border border-zinc-300 bg-white">
+          Refresh
+        </button>
       </div>
 
       {loadError && (
         <div className="mb-5 p-3 rounded-md border border-red-200 bg-red-50 text-sm text-red-700">{loadError}</div>
       )}
 
-      <div className="flex items-center gap-1 mb-5 p-1 rounded-lg bg-zinc-100 w-fit">
-        {(["submissions", "users", "screenshots"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            aria-pressed={tab === t}
-            className={`h-8 px-4 text-sm font-medium rounded-md capitalize transition-colors ${
-              tab === t ? "bg-white text-zinc-950 shadow-sm" : "text-zinc-500 hover:text-zinc-900"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      {tab === "overview" ? (
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <StatTile label="Total submissions" value={stats.total} />
+            <StatTile
+              label="Awaiting review"
+              value={stats.waiting}
+              tone={stats.waiting > 0 ? "attention" : "neutral"}
+            />
+            <StatTile label="Published" value={stats.published} />
+            <StatTile label="Featured (paid)" value={stats.featured} />
+          </div>
 
-      {tab === "screenshots" ? (
+          <SubmissionsOverTime points={stats.days} />
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <AccountsSplit data={accountKinds} />
+            <TopCategories rows={stats.categories} />
+          </div>
+        </div>
+      ) : tab === "screenshots" ? (
         <ImagesTab />
       ) : tab === "users" ? (
         <UsersTab users={users} error={usersError} />
@@ -668,7 +703,7 @@ export default function AdminPage() {
       )}
       </>
       )}
-    </div>
+    </AdminShell>
   );
 }
 

@@ -139,6 +139,10 @@ function IndexedToolCard({ tool }: { tool: IndexedTool }) {
     <a
       href={tool.url}
       target="_blank"
+      // Static nofollow rather than outboundRel(): these come from the compact
+      // client-side search index, whose tuples carry no slug, and they only
+      // render while a filter is active - so a crawler never sees them. The
+      // conservative default is the right one for a link nobody vouched for.
       rel="nofollow ugc noopener"
       className="group relative flex flex-col h-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200"
     >

@@ -13,6 +13,7 @@ import {
   type CollectionPick,
 } from "@/lib/directory-collections";
 import { getCategorySlug } from "@/lib/directory-categories";
+import { outboundRel } from "@/lib/outbound-rel";
 import { ArrowLeft, ArrowUpRight, Check, Info } from "lucide-react";
 
 /**
@@ -205,7 +206,7 @@ export default async function CollectionPage({
                       <a
                         href={p.tool.url}
                         target="_blank"
-                        rel="noopener nofollow ugc"
+                        rel={outboundRel(p.tool)}
                         className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1"
                       >
                         Visit {p.tool.name}

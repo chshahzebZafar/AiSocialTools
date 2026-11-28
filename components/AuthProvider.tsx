@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabaseBrowser, isSupabaseReady } from "@/lib/supabase";
+import { isBlockedEmailDomain, BLOCKED_DOMAIN_MESSAGE } from "@/lib/blocked-domains";
 
 /**
  * Accounts, on Supabase.
@@ -73,6 +74,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (error) throw error;
       },
       signUpWithEmail: async (email, password) => {
+        // Turned away at the door, so nobody confirms an address and fills in a
+        // form before finding out. This is the courtesy check only: signUp
+        // talks to Supabase straight from the browser and can be bypassed. The
+        // one that counts is server-side, on the submit routes.
+        if (isBlockedEmailDomain(email)) throw new Error(BLOCKED_DOMAIN_MESSAGE);
+
         const supabase = supabaseBrowser();
         if (!supabase) throw new Error(NOT_CONFIGURED);
         const { error } = await supabase.auth.signUp({

@@ -13,6 +13,7 @@ import {
   MIN_TOOLS_TO_INDEX,
 } from "@/lib/directory-categories";
 import { toolsInCategory } from "@/lib/category-indexing";
+import { outboundRel } from "@/lib/outbound-rel";
 import { ArrowLeft, ArrowUpRight, BadgeCheck, Check } from "lucide-react";
 
 /**
@@ -217,7 +218,7 @@ export default async function CategoryPage({
                             <a
                               href={t.url}
                               target="_blank"
-                              rel="noopener"
+                              rel={outboundRel(t)}
                               className="text-xs text-zinc-500 hover:text-zinc-950 dark:hover:text-white inline-flex items-center gap-1"
                             >
                               Visit

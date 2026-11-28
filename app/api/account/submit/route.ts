@@ -7,6 +7,7 @@ import {
 } from "@/lib/submission-store";
 import { dodoCheckoutUrl, dodoConfigured } from "@/lib/payments/dodo";
 import { sendSubmissionReceived, notifyReviewer } from "@/lib/submission-emails";
+import { isBlockedEmailDomain, BLOCKED_DOMAIN_MESSAGE } from "@/lib/blocked-domains";
 
 /**
  * Submitting a tool from a signed-in account.
@@ -75,6 +76,17 @@ export async function POST(req: Request) {
       );
     }
     fields[key] = value;
+  }
+
+  /*
+   * Agent mailboxes are refused here, not only at sign-up. The browser calls
+   * Supabase directly to register, so the check in AuthProvider is a courtesy
+   * that anyone can skip; this one is on the path that actually creates a
+   * listing, and it reads the address from the verified session rather than
+   * from the request body.
+   */
+  if (who.email && isBlockedEmailDomain(who.email)) {
+    return NextResponse.json({ error: BLOCKED_DOMAIN_MESSAGE }, { status: 403 });
   }
 
   for (const [key, message] of REQUIRED) {
