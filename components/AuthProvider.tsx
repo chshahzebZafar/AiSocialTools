@@ -110,8 +110,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const supabase = supabaseBrowser();
         if (!supabase) throw new Error(NOT_CONFIGURED);
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          // /account has no way to change a password, so pointing the link
+          // there signed people in on a recovery session, showed them their
+          // listings, and left them as locked out as before. This page is the
+          // other half of the flow.
+          //
+          // Must also be listed under Authentication > URL Configuration >
+          // Redirect URLs in Supabase, or the link silently falls back to the
+          // Site URL and the loop reopens.
           redirectTo:
-            typeof window !== "undefined" ? `${window.location.origin}/account` : undefined,
+            typeof window !== "undefined"
+              ? `${window.location.origin}/account/reset-password`
+              : undefined,
         });
         if (error) throw error;
       },

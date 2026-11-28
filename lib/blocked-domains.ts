@@ -16,8 +16,15 @@
  *
  * It is also a list that goes stale. AgentMail provisions inboxes by API call
  * with no DNS setup, so a new domain costs its users nothing. Re-run the domain
- * breakdown in docs/ before assuming this is current: any domain arriving in a
- * burst with near-perfect verification is the same thing under a new name.
+ * breakdown before assuming this is current: any domain arriving in a burst
+ * with near-perfect verification is the same thing under a new name.
+ *
+ * THIS IS THE SECOND COPY. public.blocked_email_domains is the authoritative
+ * one - it backs the Postgres sign-up hook, which is the only check that cannot
+ * be skipped, because the browser registers against Supabase directly and this
+ * file never runs on that path. Adding a domain to the table alone is safe and
+ * takes effect immediately; adding it here alone does almost nothing. Add it to
+ * both, table first, so the browser stops someone before Supabase has to.
  */
 
 const BLOCKED = new Set([
