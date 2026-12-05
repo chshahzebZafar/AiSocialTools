@@ -1,10 +1,6 @@
 import { MetadataRoute } from 'next'
-import { socialTools } from '@/lib/social-tools'
-import { blogPosts } from '@/lib/blog-posts'
-import { categoryTools } from '@/lib/category-tools'
 import { directoryCollections } from '@/lib/directory-collections'
 import { toolReviews } from '@/lib/tool-reviews'
-import { toolCategories, isIndexableToolCategory } from '@/lib/tool-groups'
 import { indexableCategorySlugs } from '@/lib/category-indexing'
 
 // Async because the directory category counts come from the live store, so a
@@ -27,71 +23,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 1.0
   }
 
-  // Tool pages - High priority, updated weekly
-  const toolPages: MetadataRoute.Sitemap = socialTools.map((tool) => ({
-    url: `${baseUrl}${tool.path}`,
-    lastModified: CONTENT_REFRESHED,
-    changeFrequency: 'weekly',
-    priority: 0.9,
-  }))
-
-  // Blog pages - Higher priority for featured posts
-  const blogPages: MetadataRoute.Sitemap = blogPosts.map((post) => ({
-    url: `${baseUrl}/blog/${post.slug}`,
-    lastModified: post.updatedAt ? new Date(post.updatedAt) : new Date(post.publishedAt),
-    changeFrequency: 'weekly',
-    priority: post.featured ? 0.9 : 0.8,
-  }))
-
-  // Category pages (platform + function) - cluster SEO plays, high priority.
-  // Gated on the same isIndexableToolCategory() the page's robots tag reads,
-  // so the sitemap cannot advertise a hub that tells Google not to index it.
-  // Six of these were submitting "No tools here yet" pages for indexing.
-  const hubPages: MetadataRoute.Sitemap = toolCategories
-    .filter((c) => isIndexableToolCategory(c.slug))
-    .map((c) => ({
-      url: `${baseUrl}/tools/${c.slug}`,
-      lastModified: CONTENT_REFRESHED,
-      changeFrequency: 'weekly' as const,
-      priority: 0.9
-    }))
-
   // Static pages with optimized priorities and frequencies
   const staticPages: MetadataRoute.Sitemap = [
-    // High priority pages
-    {
-      url: `${baseUrl}/tools`,
-      lastModified: CONTENT_REFRESHED,
-      changeFrequency: 'daily',
-      priority: 0.95,
-    },
-    {
-      url: `${baseUrl}/tools/social-media`,
-      lastModified: CONTENT_REFRESHED,
-      changeFrequency: 'daily',
-      priority: 0.93
-    },
-    // Non-social categories were removed to focus the site on social media + AI.
-    // Construction moved to freeconstructiontools.com; finance/health/education and
-    // the coming-soon placeholders (real-estate, developer, everyday, cooking,
-    // location, math, science, file-tools) are gone and 301-redirect to /tools.
+    // The free tools and the blog were removed; those URLs return 410 from
+    // middleware.ts. The directory is the site, so it leads here.
     {
       url: `${baseUrl}/ai-directory`,
       lastModified: CONTENT_REFRESHED,
       changeFrequency: 'daily',
-      priority: 0.92
+      priority: 1.0
     },
     {
       url: `${baseUrl}/pricing`,
       lastModified: CONTENT_REFRESHED,
       changeFrequency: 'monthly',
       priority: 0.7
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: CONTENT_REFRESHED,
-      changeFrequency: 'weekly',
-      priority: 0.85,
     },
     // The human sitemap. Listed because it is a genuine index page, and it is
     // the second internal link for every article - they had exactly one each.
@@ -188,14 +134,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }))
 
-  // Live tools under category hubs (BMI, mortgage, etc.) — high priority
-  const liveCategoryToolPages: MetadataRoute.Sitemap = categoryTools.map((tool) => ({
-    url: `${baseUrl}${tool.path}`,
-    lastModified: CONTENT_REFRESHED,
-    changeFrequency: 'weekly' as const,
-    priority: 0.88
-  }))
-
   // Sort by priority (highest first) for better SEO
   const allPages: MetadataRoute.Sitemap = [
     homepage,
@@ -203,10 +141,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...directoryCategoryPages,
     ...directoryCollectionPages,
     ...reviewedToolPages,
-    ...hubPages,
-    ...liveCategoryToolPages,
-    ...toolPages,
-    ...blogPages.sort((a, b) => (b.priority || 0) - (a.priority || 0)), // Featured posts first
   ]
 
   return allPages

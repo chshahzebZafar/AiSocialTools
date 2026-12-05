@@ -8,15 +8,16 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { socialTools } from "@/lib/social-tools";
+import { aiDirectoryTools } from "@/lib/ai-directory";
 import { AuthButtons } from "./AuthButtons";
 
+// Tools and Blog are gone - the site is a directory now, and those URLs
+// return 410. The directory no longer carries a "New" badge either: it is not
+// a new section beside the old ones, it is the whole site.
 const navLinks: Array<{ href: string; label: string; badge?: string }> = [
   { href: "/", label: "Home" },
-  { href: "/tools", label: "Tools" },
-  { href: "/ai-directory", label: "AI Directory", badge: "New" },
+  { href: "/ai-directory", label: "AI Directory" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/faq", label: "FAQ" },
@@ -48,17 +49,23 @@ export default function Header() {
     };
   }, [searchQuery]);
 
-  // Memoize filtered tools for better performance
+  // Searches the directory now the free tools are gone. Capped at ten because
+  // this is a dropdown, not a results page: a search that returns 200 listings
+  // in a floating panel is worse than one that returns the best ten and sends
+  // you to /ai-directory for the rest.
   const filteredTools = useMemo(() => {
     if (!debouncedQuery) return [];
 
     const query = debouncedQuery.toLowerCase();
-    return socialTools.filter(
-      (tool) =>
-        tool.name.toLowerCase().includes(query) ||
-        tool.description.toLowerCase().includes(query) ||
-        tool.category.toLowerCase().includes(query)
-    );
+    return aiDirectoryTools
+      .filter((tool) => tool.approved)
+      .filter(
+        (tool) =>
+          tool.name.toLowerCase().includes(query) ||
+          tool.tagline.toLowerCase().includes(query) ||
+          tool.category.toLowerCase().includes(query)
+      )
+      .slice(0, 10);
   }, [debouncedQuery]);
 
   useEffect(() => {
@@ -97,7 +104,7 @@ export default function Header() {
               <div className="w-3 h-3 bg-white dark:bg-zinc-950 rounded-sm" />
             </div>
             <span className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50 tracking-tight hidden sm:inline-block">
-              Social Tools
+              AI Social Tools
             </span>
           </Link>
 
@@ -171,18 +178,16 @@ export default function Header() {
                   {filteredTools.length} result{filteredTools.length !== 1 ? "s" : ""}
                 </div>
                 {filteredTools.map((tool) => {
-                  const Icon = tool.icon;
                   return (
                     <Link
-                      key={tool.id}
-                      href={tool.path}
+                      key={tool.slug}
+                      href={`/ai-directory/${tool.slug}`}
                       onClick={() => {
                         setIsSearchOpen(false);
                         setSearchQuery("");
                       }}
                       className="flex items-center gap-3 px-2.5 py-2 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
                     >
-                      <Icon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
                           {tool.name}
@@ -266,18 +271,16 @@ export default function Header() {
             {searchQuery && filteredTools.length > 0 && (
               <div className="mt-2 bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 max-h-64 overflow-y-auto p-1.5">
                 {filteredTools.map((tool) => {
-                  const Icon = tool.icon;
                   return (
                     <Link
-                      key={tool.id}
-                      href={tool.path}
+                      key={tool.slug}
+                      href={`/ai-directory/${tool.slug}`}
                       onClick={() => {
                         setIsSearchOpen(false);
                         setSearchQuery("");
                       }}
                       className="flex items-center gap-3 px-2.5 py-2 rounded hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
                     >
-                      <Icon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{tool.name}</div>
                         <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{tool.description}</div>

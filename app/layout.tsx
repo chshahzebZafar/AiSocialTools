@@ -25,12 +25,12 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Best Free Online Tools — No Signup Required 2026",
+    default: "AI Tools Directory — Reviewed by Hand, Limitations Included",
     // No template suffix — each page title stands alone. Adding "| AISocialTools"
     // (15 chars) pushed 40+ pages over Google's 60-char SERP truncation limit.
     template: "%s",
   },
-  description: "70+ free social media tools — content, image, video, and growth utilities, plus a curated AI directory. Browser-based, no signup, no tracking.",
+  description: "An AI tools directory where someone opened each tool, used it, and wrote down what it does well and where it falls short. Paid placements are labelled.",
   keywords: [
     "free social media tools",
     "best social media tools",
@@ -53,8 +53,8 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://aisocialtools.co",
     siteName: "AISocialTools",
-    title: "Best Free Social Media Tools Online - No Signup Required 2026",
-    description: "70+ free social media tools — content, image, video, and growth utilities, plus a curated AI directory. Browser-based, no signup required.",
+    title: "AI Tools Directory — Reviewed by Hand",
+    description: "An AI tools directory where someone opened each tool, used it, and wrote down what it does well and where it falls short. Paid placements are labelled.",
     images: [
       {
         url: getOGImageUrl("home"),
@@ -66,8 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Best Free Social Media Tools Online - No Signup Required 2026",
-    description: "70+ free social media tools — content, image, video, and growth utilities, plus a curated AI directory. Browser-based, no signup required.",
+    title: "AI Tools Directory — Reviewed by Hand",
+    description: "An AI tools directory where someone opened each tool, used it, and wrote down what it does well and where it falls short. Paid placements are labelled.",
     images: [getOGImageUrl("home")],
   },
   robots: {

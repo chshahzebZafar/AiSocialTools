@@ -17,9 +17,8 @@ const linkSections: FooterSection[] = [
     title: "Product",
     links: [
       { href: "/", label: "Home" },
-      { href: "/tools", label: "All tools" },
-      { href: "/ai-directory", label: "AI directory", badge: "New" },
-      { href: "/blog", label: "Blog" },
+      { href: "/ai-directory", label: "AI directory" },
+      { href: "/pricing", label: "Pricing" },
       { href: "/faq", label: "FAQ" },
     ],
   },
@@ -52,12 +51,15 @@ const linkSections: FooterSection[] = [
   },
 ];
 
+// Directory categories now the free tools are gone. Each of these is an
+// indexable page with written orientation on it, which the old /tools
+// shortcuts were not.
 const topCategories: FooterLink[] = [
-  { href: "/tools/social-media", label: "Social media" },
-  { href: "/tools/instagram", label: "Instagram tools" },
-  { href: "/tools/youtube", label: "YouTube tools" },
-  { href: "/tools/image-design", label: "Image tools" },
-  { href: "/ai-directory", label: "AI directory" },
+  { href: "/ai-directory/category/chat-writing", label: "Chat & writing" },
+  { href: "/ai-directory/category/image-generation", label: "Image generation" },
+  { href: "/ai-directory/category/video", label: "Video" },
+  { href: "/ai-directory/category/code", label: "Code" },
+  { href: "/ai-directory", label: "All AI tools" },
 ];
 
 const socialLinks = [
@@ -81,7 +83,7 @@ export default function Footer() {
               <div className="w-2.5 h-2.5 bg-white dark:bg-zinc-950 rounded-sm" />
             </div>
             <span className="text-[15px] font-semibold text-zinc-950 dark:text-white tracking-tight">
-              Social Tools
+              AI Social Tools
             </span>
           </Link>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-sm mb-8">
@@ -163,7 +165,7 @@ export default function Footer() {
         {/* Bottom */}
         <div className="mt-20 pt-8 border-t border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <p className="text-xs text-zinc-500 dark:text-zinc-500">
-            © {currentYear} Social Tools. Built by{" "}
+            © {currentYear} AI Social Tools. Built by{" "}
             <a
               href="https://shahzebzafar.netlify.app/"
               target="_blank"

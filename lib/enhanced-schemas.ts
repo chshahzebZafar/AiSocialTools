@@ -5,55 +5,9 @@
  * to improve organic search results and rich snippets.
  */
 
-import { BlogPost } from "./blog-posts";
-import { SocialTool } from "./social-tools";
-import { getToolFaqs } from "./tool-faqs";
 
 const BASE_URL = "https://aisocialtools.co";
 
-/**
- * Enhanced Article Schema for Blog Posts
- */
-export function getEnhancedArticleSchema(post: BlogPost) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    "headline": post.title,
-    "description": post.excerpt,
-    "image": {
-      "@type": "ImageObject",
-      "url": `${BASE_URL}${post.image}`,
-      "width": 1200,
-      "height": 630
-    },
-    "datePublished": post.publishedAt,
-    "dateModified": post.updatedAt || post.publishedAt,
-    "author": {
-      "@type": "Person",
-      "name": post.author,
-      "url": `${BASE_URL}/about`
-    },
-    "publisher": {
-      "@type": "Organization",
-      "name": "AISocialTools",
-      "logo": {
-        "@type": "ImageObject",
-        "url": `${BASE_URL}/og-image.png`,
-        "width": 1200,
-        "height": 630
-      }
-    },
-    "mainEntityOfPage": {
-      "@type": "WebPage",
-      "@id": `${BASE_URL}/blog/${post.slug}`
-    },
-    "articleSection": post.category,
-    "keywords": post.tags.join(", "),
-    "wordCount": post.content.split(/\s+/).length,
-    "timeRequired": `PT${post.readTime}M`,
-    "inLanguage": "en-US"
-  };
-}
 
 /*
  * getReviewSchema used to live here. Its aggregateRating was removed once it
@@ -88,36 +42,6 @@ export function getSiteLinksSearchBoxSchema() {
   };
 }
 
-/**
- * FAQPage markup, built from the FAQs the page actually shows.
- *
- * It used to build them from a template that ignored the page entirely. On
- * /tools/tweet-generator the page showed seven written answers about making
- * tweet mockups while this told Google the page answered "Is my data safe?"
- * and six other questions that appeared nowhere on it - zero overlap, on all
- * 56 tool pages, 392 Q&As asserted that did not exist. Google requires this
- * markup to match visible content, and at that scale it reads as deliberate.
- *
- * Returns null when a tool only has generic filler. No markup is better than
- * markup for four restatements of "it is free and needs no account".
- */
-export function getEnhancedFAQSchema(tool: SocialTool) {
-  const faqs = getToolFaqs(tool.id);
-  if (!faqs) return null;
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": faqs.map((f) => ({
-      "@type": "Question",
-      "name": f.question,
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": f.answer,
-      },
-    })),
-  };
-}
 
 /*
  * getEnhancedHowToSchema used to live here, and it was fabricated end to end.

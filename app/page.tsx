@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import BlogSlider from "@/components/BlogSlider";
 import { ButtonLink } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { WordRotator } from "@/components/animations/WordRotator";
@@ -9,8 +8,8 @@ import { CountUp } from "@/components/animations/CountUp";
 import { Reveal } from "@/components/animations/Reveal";
 import { ToolIcon } from "@/components/ToolIcon";
 import { PlatformMarquee } from "@/components/animations/PlatformMarquee";
-import { socialTools } from "@/lib/social-tools";
 import { aiDirectoryTools, isSponsored, rotateSponsored } from "@/lib/ai-directory";
+import { reviewedSlugs } from "@/lib/tool-reviews";
 import type { Metadata } from "next";
 import { getOGImageUrl } from "@/lib/og-image-generator";
 import { getSiteLinksSearchBoxSchema, getAuthorSchema } from "@/lib/enhanced-schemas";
@@ -39,35 +38,18 @@ import {
 import Image from "next/image";
 
 export const metadata: Metadata = {
-  title: "70+ Free Social Media Tools + AI Directory — No Signup",
+  title: "AI Tools Directory — Reviewed by Hand, Limitations Included",
   description:
-    "70+ free social media tools — content, image, video, and growth utilities, plus a curated AI directory. Browser-based, no signup, no tracking.",
+    "An AI tools directory where someone opened each tool, used it, and wrote down what it does well and where it falls short. Paid placements are labelled.",
   keywords: [
-    "free social media tools",
-    "social media tools online",
-    "best social media tools",
-    "free online tools",
-    "social media management tools",
-    "content creation tools",
-    "tweet generator free",
-    "instagram tools online",
-    "youtube thumbnail downloader free",
-    "hashtag generator online",
-    "social media analytics tools",
-    "free tools no signup",
-    "online social media tools",
-    "social media content generator",
-    "free instagram tools",
-    "twitter tools free",
-    "social media toolkit",
-    "content creator tools",
-    "social media marketing tools",
-    "free tools for creators",
-    "desktop social media tools",
-    "offline social media tools",
-    "windows social media tools",
-    "mac social media tools",
-    "download social media tools",
+    "ai tools directory",
+    "ai tool reviews",
+    "best ai tools",
+    "ai tools list",
+    "ai coding assistants",
+    "ai video generators",
+    "ai image generators",
+    "free ai tools",
   ],
   openGraph: {
     title: "Best Free Social Media Tools Online & Desktop - No Signup Required 2026",
@@ -99,8 +81,13 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  const featuredTools = socialTools.slice(0, 9);
-  const totalTools = socialTools.length;
+  // How many listings carry a written review. It is the number the hero claims
+  // and the number that decides what is indexable, so it is read from the
+  // reviews themselves rather than typed in - a figure that can drift from
+  // what it describes is worse than no figure.
+  const reviewedCount = reviewedSlugs().length;
+  const approvedCount = aiDirectoryTools.filter((t) => t.approved).length;
+
   // Homepage strip: paid placements first, then editorial picks to fill.
   // Two separate lists rather than one sorted list, because they are labelled
   // differently in the markup and must never silently blend into each other.
@@ -240,10 +227,10 @@ export default function Home() {
     countTo?: number;
     suffix?: string;
   }> = [
-    { value: `${totalTools}+`, label: "Free tools", countTo: totalTools, suffix: "+" },
-    { value: "0", label: "Sign-ups required", countTo: 0 },
-    { value: "100%", label: "Browser-based", countTo: 100, suffix: "%" },
-    { value: "∞", label: "Uses per day" },
+    { value: `${reviewedCount}`, label: "Tools reviewed by hand", countTo: reviewedCount },
+    { value: `${approvedCount}`, label: "Listings in the directory", countTo: approvedCount },
+    { value: "0", label: "Paid reviews", countTo: 0 },
+    { value: "∞", label: "Free to browse" },
   ];
 
   return (
@@ -283,63 +270,52 @@ export default function Home() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-indigo-500" />
               </span>
-              {totalTools}+ tools · No account needed
+              {reviewedCount} tools opened and written about
             </Badge>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-zinc-950 dark:text-white tracking-tight leading-[1.05] mb-6 max-w-4xl mx-auto">
-              Free social media tools,
+              An AI directory that
               <br />
-              <span className="text-zinc-500 dark:text-zinc-400">without the </span>
+              <span className="text-zinc-500 dark:text-zinc-400">tells you what is </span>
               <WordRotator
-                words={["bloat.", "paywalls.", "signups.", "catch."]}
+                words={["wrong.", "missing.", "overpriced.", "honest."]}
                 className="text-indigo-600 dark:text-indigo-400"
               />
             </h1>
 
+            {/* The claim the rest of the site has to keep. Every reviewed
+                listing names what the tool is bad at, which is the one thing
+                the large directories do not do. */}
             <p className="text-lg sm:text-xl text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-              Generate tweets, download thumbnails, count hashtags, compress images, and{" "}
-              {totalTools - 4}+ more — all in your browser. No signup. No watermarks. No tracking.
+              Most directories list whatever the vendor wrote about itself. We open the tool,
+              use it, and write down what it does well and where it falls short.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <ButtonLink href="/tools" size="lg">
-                Browse all tools
+              <ButtonLink href="/ai-directory" size="lg">
+                Browse the directory
                 <ArrowRight className="w-4 h-4" />
               </ButtonLink>
-              <ButtonLink href="#tools" variant="secondary" size="lg">
-                See popular tools
+              <ButtonLink href="/account/submit" variant="secondary" size="lg">
+                Submit a tool
               </ButtonLink>
             </div>
 
             {/* Quick proof line */}
             <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-zinc-500 dark:text-zinc-500">
               <span className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-emerald-500" /> No signup
+                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Checked by a person
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-emerald-500" /> No tracking
+                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Limitations listed
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Works offline
+                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Dated, so you know how fresh
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Mobile-friendly
+                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Paid slots labelled
               </span>
             </div>
-          </div>
-        </section>
-
-        {/* ==========================================================
-             PLATFORM MARQUEE — scrolling strip
-             ========================================================== */}
-        <section className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/30 overflow-hidden">
-          <div className="max-w-7xl mx-auto py-6">
-            <div className="text-center mb-4">
-              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-500 uppercase tracking-[0.2em]">
-                Works across every platform
-              </span>
-            </div>
-            <PlatformMarquee />
           </div>
         </section>
 
@@ -402,71 +378,6 @@ export default function Home() {
                   </p>
                 </Reveal>
               ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ==========================================================
-             FEATURED TOOLS — clean grid, indigo on hover only
-             ========================================================== */}
-        <section id="tools" className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-12">
-              <div className="max-w-2xl">
-                <Badge variant="neutral" className="mb-4">
-                  Tools
-                </Badge>
-                <h2 className="text-3xl sm:text-4xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-4">
-                  Pick a tool. Get it done.
-                </h2>
-                <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Each one focuses on a single job. No tabs to discover, no settings to learn.
-                </p>
-              </div>
-              <Link
-                href="/tools"
-                className="text-sm font-medium text-zinc-950 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-flex items-center gap-1 self-start sm:self-end"
-              >
-                View all {totalTools} tools
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {featuredTools.map((tool, i) => {
-                const Icon = tool.icon;
-                return (
-                  <Reveal key={tool.id} delay={i * 50}>
-                    <Link
-                      href={tool.path}
-                      className="group relative block h-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200"
-                    >
-                      <div className="flex items-start justify-between gap-3 mb-3">
-                        <div className="w-9 h-9 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center group-hover:bg-indigo-50 group-hover:border-indigo-200 dark:group-hover:bg-indigo-500/10 dark:group-hover:border-indigo-500/30 transition-colors">
-                          <Icon className="w-4 h-4 text-zinc-700 dark:text-zinc-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          {tool.isNew && (
-                            <Badge variant="success" className="text-[10px] py-0">
-                              New
-                            </Badge>
-                          )}
-                          <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-                        </div>
-                      </div>
-                      <h3 className="font-semibold text-[15px] text-zinc-950 dark:text-white mb-1">
-                        {tool.name}
-                      </h3>
-                      <p className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2 mb-3">
-                        {tool.description}
-                      </p>
-                      <div className="text-xs text-zinc-500 dark:text-zinc-500">
-                        {tool.category}
-                      </div>
-                    </Link>
-                  </Reveal>
-                );
-              })}
             </div>
           </div>
         </section>
@@ -607,188 +518,23 @@ export default function Home() {
         </section>
 
         {/* ==========================================================
-             DESKTOP APP DOWNLOAD — hidden until app is published
-             ========================================================== */}
-        <section className="hidden border-b border-zinc-200 dark:border-zinc-800 bg-gradient-to-br from-indigo-950 via-zinc-950 to-zinc-950 relative overflow-hidden">
-          {/* Animated background glow */}
-          <div className="absolute inset-0 overflow-hidden" aria-hidden>
-            <div className="absolute -top-1/2 -right-1/2 w-[600px] h-[600px] rounded-full bg-indigo-600/20 blur-[120px] animate-pulse" />
-            <div className="absolute -bottom-1/2 -left-1/2 w-[500px] h-[500px] rounded-full bg-purple-600/10 blur-[100px]" />
-          </div>
-
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
-            <div className="text-center max-w-2xl mx-auto mb-14">
-              <Badge variant="accent" className="mb-4 bg-indigo-500/20 text-indigo-300 border-indigo-500/30">
-                <WifiOff className="w-3 h-3" />
-                Offline Ready
-              </Badge>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-white tracking-tight mb-4">
-                Take your tools anywhere.
-              </h2>
-              <p className="text-lg text-zinc-400 leading-relaxed">
-                Download the desktop app for Windows or Mac. Works offline, stays updated, no browser needed.
-              </p>
-            </div>
-
-            {/* Download Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-              {/* Windows Card */}
-              <Reveal>
-                <div className="group relative bg-zinc-900/80 backdrop-blur-sm border border-zinc-700/50 rounded-2xl p-8 hover:border-indigo-500/50 hover:bg-zinc-800/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-500/10">
-                  {/* Windows Icon */}
-                  <div className="absolute -top-6 left-8">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/25">
-                      <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/>
-                      </svg>
-                    </div>
-                  </div>
-
-                  <div className="pt-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-xl font-semibold text-white">Windows</h3>
-                      <Badge variant="success" className="text-[10px] py-0.5 px-2">
-                        v1.0.0
-                      </Badge>
-                    </div>
-
-                    <ul className="space-y-3 mb-6">
-                      <li className="flex items-center gap-3 text-sm text-zinc-400">
-                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        Windows 10 & 11 (64-bit)
-                      </li>
-                      <li className="flex items-center gap-3 text-sm text-zinc-400">
-                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        ~50 MB download
-                      </li>
-                      <li className="flex items-center gap-3 text-sm text-zinc-400">
-                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        Auto-updates enabled
-                      </li>
-                    </ul>
-
-                    {/* Desktop app not yet shipped — installer files don't exist in /public/download/.
-                        Switched to mailto so the link doesn't 404 in crawlers (was tanking Screaming Frog).
-                        Swap href back to "/download/ai-social-tools-windows-1.0.0.exe" once the installer is uploaded. */}
-                    <a
-                      href="mailto:shahzaibzafar093@gmail.com?subject=Desktop App Beta - Windows&body=Notify me when the Windows desktop app is available."
-                      className="flex items-center justify-center gap-2 w-full h-12 bg-white text-zinc-950 hover:bg-zinc-200 rounded-lg font-medium transition-colors group-hover:shadow-lg"
-                    >
-                      <Download className="w-4 h-4 group-hover:animate-bounce" />
-                      Notify me for Windows
-                    </a>
-                  </div>
-                </div>
-              </Reveal>
-
-              {/* Mac Card */}
-              <Reveal delay={100}>
-                <div className="group relative bg-zinc-900/80 backdrop-blur-sm border border-zinc-700/50 rounded-2xl p-8 hover:border-indigo-500/50 hover:bg-zinc-800/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-500/10">
-                  {/* Mac Icon */}
-                  <div className="absolute -top-6 left-8">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-gray-600 to-gray-700 flex items-center justify-center shadow-lg shadow-gray-500/25">
-                      <Apple className="w-6 h-6 text-white" />
-                    </div>
-                  </div>
-
-                  <div className="pt-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-xl font-semibold text-white">macOS</h3>
-                      <Badge variant="success" className="text-[10px] py-0.5 px-2">
-                        v1.0.0
-                      </Badge>
-                    </div>
-
-                    <ul className="space-y-3 mb-6">
-                      <li className="flex items-center gap-3 text-sm text-zinc-400">
-                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        macOS 11+ (Intel & Apple Silicon)
-                      </li>
-                      <li className="flex items-center gap-3 text-sm text-zinc-400">
-                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        ~50 MB download
-                      </li>
-                      <li className="flex items-center gap-3 text-sm text-zinc-400">
-                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        Universal binary
-                      </li>
-                    </ul>
-
-                    {/* See sibling Windows comment. Swap back when installer is uploaded. */}
-                    <a
-                      href="mailto:shahzaibzafar093@gmail.com?subject=Desktop App Beta - Mac&body=Notify me when the Mac desktop app is available."
-                      className="flex items-center justify-center gap-2 w-full h-12 bg-white text-zinc-950 hover:bg-zinc-200 rounded-lg font-medium transition-colors group-hover:shadow-lg"
-                    >
-                      <Download className="w-4 h-4 group-hover:animate-bounce" />
-                      Notify me for Mac
-                    </a>
-                  </div>
-                </div>
-              </Reveal>
-            </div>
-
-            {/* Features row */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-4xl mx-auto mt-10">
-              <div className="flex items-center gap-4 bg-zinc-900/50 backdrop-blur-sm border border-zinc-800 rounded-xl p-4">
-                <div className="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center shrink-0">
-                  <WifiOff className="w-5 h-5 text-indigo-400" />
-                </div>
-                <div>
-                  <p className="font-medium text-white text-sm">Works Offline</p>
-                  <p className="text-xs text-zinc-500">No internet required</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-4 bg-zinc-900/50 backdrop-blur-sm border border-zinc-800 rounded-xl p-4">
-                <div className="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center shrink-0">
-                  <Zap className="w-5 h-5 text-emerald-400" />
-                </div>
-                <div>
-                  <p className="font-medium text-white text-sm">Lightning Fast</p>
-                  <p className="text-xs text-zinc-500">Native performance</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-4 bg-zinc-900/50 backdrop-blur-sm border border-zinc-800 rounded-xl p-4">
-                <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center shrink-0">
-                  <Monitor className="w-5 h-5 text-purple-400" />
-                </div>
-                <div>
-                  <p className="font-medium text-white text-sm">Always Updated</p>
-                  <p className="text-xs text-zinc-500">Latest tools instantly</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Trust note */}
-            <p className="text-center text-sm text-zinc-500 mt-10 max-w-xl mx-auto">
-              <span className="text-zinc-400 font-medium">Free forever.</span> No sign-up required. 
-              Downloads include all {totalTools}+ tools and AI Directory access.
-            </p>
-          </div>
-        </section>
-
-        {/* ==========================================================
-             BLOG SLIDER
-             ========================================================== */}
-        <BlogSlider />
-
-        {/* ==========================================================
              CTA — confident dark block, indigo accent
              ========================================================== */}
         <section className="bg-zinc-950 dark:bg-zinc-900 border-y border-zinc-200 dark:border-zinc-800">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-white tracking-tight mb-5 max-w-3xl mx-auto">
-              Stop paying for tools you only use once.
+              Find the right AI tool without the guesswork.
             </h2>
             <p className="text-lg text-zinc-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-              {totalTools}+ free social media tools, ready when you need them. No account,
-              no subscription, no catch.
+              {reviewedCount} tools we have opened ourselves, with the limitations written
+              down. Free to browse, and paid placements are labelled as such.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
-                href="/tools"
+                href="/ai-directory"
                 className="inline-flex items-center justify-center gap-2 h-12 px-6 bg-white text-zinc-950 hover:bg-zinc-200 rounded-md text-base font-medium transition-colors"
               >
-                Browse all tools
+                Browse the directory
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link

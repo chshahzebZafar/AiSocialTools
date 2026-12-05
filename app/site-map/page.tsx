@@ -5,16 +5,9 @@ import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { Badge } from "@/components/ui/Badge";
 import { getOGImageUrl } from "@/lib/og-image-generator";
-import { socialTools } from "@/lib/social-tools";
-import { blogPosts } from "@/lib/blog-posts";
 import { directoryCollections } from "@/lib/directory-collections";
 import { directoryCategories, getCategoryBySlug } from "@/lib/directory-categories";
 import { toolReviews } from "@/lib/tool-reviews";
-import {
-  toolCategories,
-  getToolsInCategory,
-  isIndexableToolCategory,
-} from "@/lib/tool-groups";
 import { indexableCategorySlugs } from "@/lib/category-indexing";
 import { aiDirectoryTools } from "@/lib/ai-directory";
 
@@ -43,11 +36,11 @@ const BASE = "https://aisocialtools.co";
 export const metadata: Metadata = {
   title: "Site Map — Every Page on AISocialTools",
   description:
-    "The full index of AISocialTools: free browser-based tools, AI directory categories and reviews, editorial collections, and every article.",
-  keywords: ["site map", "all tools", "all pages", "ai directory index"],
+    "Every page in the AI directory: categories, editorial collections, and every tool we have reviewed.",
+  keywords: ["site map", "ai directory index", "all ai tools"],
   openGraph: {
     title: "Site Map — Every Page on AISocialTools",
-    description: "The full index of free tools, AI directory reviews, collections and articles.",
+    description: "Every page in the AI directory: categories, collections and reviews.",
     type: "website",
     url: `${BASE}/site-map`,
     siteName: "AISocialTools",
@@ -56,7 +49,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Site Map — Every Page on AISocialTools",
-    description: "The full index of free tools, AI directory reviews, collections and articles.",
+    description: "Every page in the AI directory: categories, collections and reviews.",
   },
   alternates: { canonical: `${BASE}/site-map` },
   robots: { index: true, follow: true },
@@ -126,27 +119,13 @@ export default async function SiteMapPage() {
     .map((c) => ({ href: `/ai-directory/collections/${c.slug}`, label: c.title }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
-  const hubs = toolCategories
-    .filter((c) => isIndexableToolCategory(c.slug))
-    .map((c) => ({
-      href: `/tools/${c.slug}`,
-      label: `${c.name} (${getToolsInCategory(c.slug).length})`,
-    }));
 
-  const tools = socialTools
-    .map((t) => ({ href: t.path, label: t.name }))
-    .sort((a, b) => a.label.localeCompare(b.label));
 
   // Newest first - the one place on the site where every article is linked.
-  const articles = [...blogPosts]
-    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
-    .map((p) => ({ href: `/blog/${p.slug}`, label: p.title }));
 
   const pages = [
     { href: "/", label: "Home" },
-    { href: "/tools", label: "All tools" },
     { href: "/ai-directory", label: "AI Directory" },
-    { href: "/blog", label: "Blog" },
     { href: "/pricing", label: "Pricing" },
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
@@ -156,13 +135,7 @@ export default async function SiteMapPage() {
   ];
 
   const total =
-    categories.length +
-    reviewed.length +
-    collections.length +
-    hubs.length +
-    tools.length +
-    articles.length +
-    pages.length;
+    categories.length + reviewed.length + collections.length + pages.length;
 
   return (
     <div className="flex flex-col min-h-screen bg-white dark:bg-zinc-950">
@@ -180,55 +153,14 @@ export default async function SiteMapPage() {
               Every page, in one place
             </h1>
             <p className="text-lg sm:text-xl text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-2xl">
-              {total} pages. Tools you can use without an account, AI tools we have actually
-              opened and written about, and everything we have published.
+              {total} pages. AI tools we have opened ourselves and written about, grouped by
+              category and by the job you are trying to do.
             </p>
           </div>
         </section>
 
-        <Section
-          title="Free tools"
-          count={tools.length}
-          note="Every tool runs in your browser. No account, no watermark, no upload."
-        >
-          <LinkList items={tools} />
-        </Section>
 
-        <Section
-          title="Tool categories"
-          count={hubs.length}
-          note="Grouped by platform and by job. The count beside each is how many tools it holds."
-        >
-          <LinkList items={hubs} />
-        </Section>
 
-        <Section
-          title="AI directory categories"
-          count={categories.length}
-          note="Each category page explains what actually separates good tools from bad in that space, then lists what we have."
-        >
-          <LinkList items={categories} />
-        </Section>
-
-        <Section
-          title="Collections"
-          count={collections.length}
-          note="Hand-picked lists where every entry carries a written reason for being on it."
-        >
-          <LinkList items={collections} />
-        </Section>
-
-        <Section
-          title="Reviewed AI tools"
-          count={reviewed.length}
-          note="Tools we opened ourselves and wrote about, including what each one is bad at. Listings without a review are not indexed and are not listed here."
-        >
-          <LinkList items={reviewed} />
-        </Section>
-
-        <Section title="Articles" count={articles.length} note="Newest first.">
-          <LinkList items={articles} />
-        </Section>
 
         <Section title="Pages" count={pages.length} note="Everything else.">
           <LinkList items={pages} />
