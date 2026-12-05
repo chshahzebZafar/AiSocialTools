@@ -3,37 +3,32 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ButtonLink } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { WordRotator } from "@/components/animations/WordRotator";
 import { CountUp } from "@/components/animations/CountUp";
 import { Reveal } from "@/components/animations/Reveal";
 import { ToolIcon } from "@/components/ToolIcon";
-import { PlatformMarquee } from "@/components/animations/PlatformMarquee";
 import { aiDirectoryTools, isSponsored, rotateSponsored } from "@/lib/ai-directory";
 import { reviewedSlugs } from "@/lib/tool-reviews";
+import {
+  reviewedListings,
+  byFreshness,
+  listingOfTheDay,
+  formatChecked,
+} from "@/lib/reviewed-listings";
+import { ReviewedListings } from "@/components/home/ReviewedListings";
 import type { Metadata } from "next";
 import { getOGImageUrl } from "@/lib/og-image-generator";
 import { getSiteLinksSearchBoxSchema, getAuthorSchema } from "@/lib/enhanced-schemas";
 import {
   ArrowRight,
   ArrowUpRight,
-  Zap,
   BadgeCheck,
-  Shield,
   Star,
-  Heart,
-  Lock,
-  Layers,
-  Infinity as InfinityIcon,
   Coffee,
   Github,
   Twitter,
   Linkedin,
   Globe,
   QrCode,
-  Monitor,
-  Apple,
-  Download,
-  WifiOff,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -86,6 +81,12 @@ export default function Home() {
   // reviews themselves rather than typed in - a figure that can drift from
   // what it describes is worse than no figure.
   const reviewedCount = reviewedSlugs().length;
+
+  // The listings that carry a written review, newest check first. These are
+  // the page's main content: everything else on it exists to get someone
+  // into one of them.
+  const reviewed = reviewedListings().sort(byFreshness);
+  const todaysListing = listingOfTheDay(reviewed);
   const approvedCount = aiDirectoryTools.filter((t) => t.approved).length;
 
   // Homepage strip: paid placements first, then editorial picks to fill.
@@ -182,44 +183,6 @@ export default function Home() {
     ],
   };
 
-  const features = [
-    {
-      icon: Zap,
-      title: "Instant results",
-      description:
-        "All tools run client-side. No queues, no rate limits, no waiting on a server.",
-    },
-    {
-      icon: Lock,
-      title: "Private by default",
-      description:
-        "Your content never leaves your browser. We don't collect, store, or analyze it.",
-    },
-    {
-      icon: Heart,
-      title: "Genuinely free",
-      description:
-        "No paid tier, no credit card, no email. Everything works on the first visit.",
-    },
-    {
-      icon: Layers,
-      title: "Built for creators",
-      description:
-        "Each tool focuses on a single job and does it well. No bloat, no upsells.",
-    },
-    {
-      icon: Shield,
-      title: "Open & verifiable",
-      description:
-        "Source-available code, transparent privacy, no hidden tracking pixels.",
-    },
-    {
-      icon: InfinityIcon,
-      title: "Unlimited use",
-      description:
-        "Generate as many tweets, hashtags, or thumbnails as you want. Forever.",
-    },
-  ];
 
   const stats: Array<{
     value: string;
@@ -264,60 +227,95 @@ export default function Home() {
             className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-white dark:from-zinc-950 to-transparent pointer-events-none"
             aria-hidden
           />
-          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-36 text-center">
-            <Badge variant="accent" className="mb-6 float-soft">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-indigo-500" />
-              </span>
-              {reviewedCount} tools opened and written about
-            </Badge>
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24 lg:py-28">
+            <div className="grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-16 items-center">
+              <div>
+                {/* text-balance rather than a hard <br />: the browser evens
+                    the lines at whatever width it gets, where a forced break
+                    orphaned "says" on its own line at 1440 and again at 800. */}
+                <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-semibold text-zinc-950 dark:text-white tracking-tight leading-[1.08] text-balance mb-6">
+                  We write down what each tool is bad at.
+                </h1>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-zinc-950 dark:text-white tracking-tight leading-[1.05] mb-6 max-w-4xl mx-auto">
-              An AI directory that
-              <br />
-              <span className="text-zinc-500 dark:text-zinc-400">tells you what is </span>
-              <WordRotator
-                words={["wrong.", "missing.", "overpriced.", "honest."]}
-                className="text-indigo-600 dark:text-indigo-400"
-              />
-            </h1>
+                <p className="text-lg sm:text-xl text-zinc-600 dark:text-zinc-400 leading-relaxed mb-8 max-w-xl">
+                  Other directories reprint whatever the vendor wrote about itself. We open
+                  the tool, use it, and publish the part the vendor left out — with the date
+                  we checked, so you know how stale it is.
+                </p>
 
-            {/* The claim the rest of the site has to keep. Every reviewed
-                listing names what the tool is bad at, which is the one thing
-                the large directories do not do. */}
-            <p className="text-lg sm:text-xl text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-              Most directories list whatever the vendor wrote about itself. We open the tool,
-              use it, and write down what it does well and where it falls short.
-            </p>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  {/* Not "Browse 214 listings": most of those are vendor
+                      descriptions nobody has reviewed yet, and leading with the
+                      big number would sell the weakest part of the site. */}
+                  <ButtonLink href="/ai-directory" size="lg">
+                    Browse the directory
+                  </ButtonLink>
+                  <ButtonLink href="/account/submit" variant="secondary" size="lg">
+                    Submit a tool
+                  </ButtonLink>
+                </div>
+              </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <ButtonLink href="/ai-directory" size="lg">
-                Browse the directory
-                <ArrowRight className="w-4 h-4" />
-              </ButtonLink>
-              <ButtonLink href="/account/submit" variant="secondary" size="lg">
-                Submit a tool
-              </ButtonLink>
-            </div>
+              {/* The evidence, not a claim about it. A real limitation from a
+                  real review, naming a real tool, rotating by the day. If the
+                  reviews ever go soft this panel goes boring, which is the
+                  point: it only works while the writing is honest. */}
+              {todaysListing && (
+                <figure className="relative">
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 sm:p-8">
+                    <div className="flex items-center gap-3 mb-6">
+                      <ToolIcon
+                        name={todaysListing.tool.name}
+                        url={todaysListing.tool.url}
+                        logoUrl={todaysListing.tool.logoUrl}
+                        size={40}
+                      />
+                      <div>
+                        <p className="font-semibold text-zinc-950 dark:text-white leading-tight">
+                          {todaysListing.tool.name}
+                        </p>
+                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                          {todaysListing.tool.category}
+                        </p>
+                      </div>
+                    </div>
 
-            {/* Quick proof line */}
-            <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-zinc-500 dark:text-zinc-500">
-              <span className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Checked by a person
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Limitations listed
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Dated, so you know how fresh
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-emerald-500" /> Paid slots labelled
-              </span>
+                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-200 mb-2">
+                      Where it falls short
+                    </p>
+                    <blockquote className="pl-4 border-l-2 border-amber-400/70 dark:border-amber-500/50">
+                      <p className="text-[17px] text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                        {todaysListing.review.limitations[0]}
+                      </p>
+                    </blockquote>
+
+                    <figcaption className="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-900 flex items-center justify-between gap-4 text-sm">
+                      <span className="text-zinc-500 dark:text-zinc-400">
+                        Checked {formatChecked(todaysListing.review.checkedAt)}
+                      </span>
+                      <Link
+                        href={`/ai-directory/${todaysListing.tool.slug}`}
+                        className="font-medium text-zinc-950 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                      >
+                        Read the review
+                      </Link>
+                    </figcaption>
+                  </div>
+                </figure>
+              )}
             </div>
           </div>
         </section>
+
+        {/* ==========================================================
+             THE REVIEWS — the page's actual content
+             ========================================================== */}
+        <ReviewedListings
+          listings={reviewed}
+          heading="Recently checked"
+          intro="Newest first, because a review of an AI tool written a year ago is a guess. Each one names a limitation, so you can rule a tool out without opening it."
+          limit={9}
+        />
 
         {/* ==========================================================
              STATS — count up on scroll
@@ -344,40 +342,57 @@ export default function Home() {
         </section>
 
         {/* ==========================================================
-             FEATURES — quiet cards, no colored icon backgrounds
+             METHOD — what "reviewed" actually means here
              ========================================================== */}
-        <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
-            <div className="max-w-2xl mb-12 sm:mb-16">
-              <Badge variant="neutral" className="mb-4">
-                Why
-              </Badge>
-              <h2 className="text-3xl sm:text-4xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-4">
-                Tools should help, not interrupt.
+        <section className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/30">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
+            <div className="grid lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-16">
+              <h2 className="text-3xl sm:text-4xl font-semibold text-zinc-950 dark:text-white tracking-tight leading-tight">
+                What a review has to
+                <br className="hidden lg:block" /> contain before it goes up
               </h2>
-              <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                Most &ldquo;free&rdquo; tools paywall the useful features, watermark your output, or
-                demand an email before they&apos;ll do anything. We don&apos;t.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-zinc-200 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
-              {features.map((f, i) => (
-                <Reveal
-                  key={f.title}
-                  delay={i * 60}
-                  className="bg-white dark:bg-zinc-950 p-8 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors group"
-                >
-                  <div className="w-9 h-9 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center mb-4 group-hover:bg-indigo-50 group-hover:border-indigo-200 dark:group-hover:bg-indigo-500/10 dark:group-hover:border-indigo-500/30 transition-colors">
-                    <f.icon className="w-4 h-4 text-zinc-700 dark:text-zinc-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" strokeWidth={1.75} />
-                  </div>
-                  <h3 className="text-base font-semibold text-zinc-950 dark:text-white mb-2">
-                    {f.title}
-                  </h3>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                    {f.description}
-                  </p>
-                </Reveal>
-              ))}
+
+              {/* Deliberately a list of rules rather than benefit cards. These
+                  are constraints the writing is held to, and a card grid with
+                  an icon on each would read as marketing for the opposite. */}
+              <dl className="space-y-7">
+                <div>
+                  <dt className="font-medium text-zinc-950 dark:text-white mb-1.5">
+                    Somebody opened it
+                  </dt>
+                  <dd className="text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-prose">
+                    Not the pricing page — the product. The date on every listing is the day
+                    that happened, and it is there so you can distrust an old one.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-zinc-950 dark:text-white mb-1.5">
+                    It names something the tool is bad at
+                  </dt>
+                  <dd className="text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-prose">
+                    Every review. If we could not find a real limitation, the tool was not
+                    used hard enough to write about yet.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-zinc-950 dark:text-white mb-1.5">
+                    No invented numbers
+                  </dt>
+                  <dd className="text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-prose">
+                    No star ratings, no benchmark scores, no review counts. We have not run
+                    the tests that would justify them, so we do not print them.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-zinc-950 dark:text-white mb-1.5">
+                    Paying changes position, never wording
+                  </dt>
+                  <dd className="text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-prose">
+                    A featured placement moves a listing up the page and is labelled where it
+                    appears. It does not buy a review, and it does not soften one.
+                  </dd>
+                </div>
+              </dl>
             </div>
           </div>
         </section>
