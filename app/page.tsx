@@ -3,7 +3,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ButtonLink } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { CountUp } from "@/components/animations/CountUp";
 import { Reveal } from "@/components/animations/Reveal";
 import { ToolIcon } from "@/components/ToolIcon";
 import { aiDirectoryTools, isSponsored, rotateSponsored } from "@/lib/ai-directory";
@@ -87,7 +86,6 @@ export default function Home() {
   // into one of them.
   const reviewed = reviewedListings().sort(byFreshness);
   const todaysListing = listingOfTheDay(reviewed);
-  const approvedCount = aiDirectoryTools.filter((t) => t.approved).length;
 
   // Homepage strip: paid placements first, then editorial picks to fill.
   // Two separate lists rather than one sorted list, because they are labelled
@@ -183,18 +181,6 @@ export default function Home() {
     ],
   };
 
-
-  const stats: Array<{
-    value: string;
-    label: string;
-    countTo?: number;
-    suffix?: string;
-  }> = [
-    { value: `${reviewedCount}`, label: "Tools reviewed by hand", countTo: reviewedCount },
-    { value: `${approvedCount}`, label: "Listings in the directory", countTo: approvedCount },
-    { value: "0", label: "Paid reviews", countTo: 0 },
-    { value: "∞", label: "Free to browse" },
-  ];
 
   return (
     <div className="flex flex-col min-h-screen bg-white dark:bg-zinc-950">
@@ -316,30 +302,6 @@ export default function Home() {
           intro="Newest first, because a review of an AI tool written a year ago is a guess. Each one names a limitation, so you can rule a tool out without opening it."
           limit={9}
         />
-
-        {/* ==========================================================
-             STATS — count up on scroll
-             ========================================================== */}
-        <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-            <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-zinc-200 dark:divide-zinc-800">
-              {stats.map((stat, i) => (
-                <Reveal key={stat.label} delay={i * 80} className="text-center px-4">
-                  <div className="text-4xl sm:text-5xl font-semibold text-zinc-950 dark:text-white tracking-tight tabular-nums">
-                    {typeof stat.countTo === "number" ? (
-                      <CountUp end={stat.countTo} suffix={stat.suffix ?? ""} />
-                    ) : (
-                      stat.value
-                    )}
-                  </div>
-                  <div className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                    {stat.label}
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
 
         {/* ==========================================================
              METHOD — what "reviewed" actually means here
