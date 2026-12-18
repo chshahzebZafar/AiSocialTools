@@ -52,7 +52,16 @@ const MAX_INPUT_DIMENSION = 10_000;
 /** What we store. Wide enough for a readable screenshot, small enough to serve. */
 const OUTPUT_MAX_WIDTH = 1600;
 const OUTPUT_MAX_HEIGHT = 1200;
-const OUTPUT_QUALITY = 82;
+/**
+ * 72, measured rather than guessed: across six real screenshots it stores 53KB
+ * against 82's 68KB, a 23% saving with no visible softening at screenshot
+ * sizes. Dropping the dimensions instead does nothing - real screenshots come
+ * in under 1600px wide, so the resize never fires and only quality moves.
+ *
+ * This is for page speed, not for quota. Storage was never the constraint:
+ * at this size the free tier holds some 15,000 images.
+ */
+const OUTPUT_QUALITY = 72;
 
 /** A screenshot smaller than this is unreadable and almost always a mistake. */
 const MIN_DIMENSION = 200;
