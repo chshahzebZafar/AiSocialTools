@@ -11,12 +11,33 @@ import { supabaseAdmin } from "@/lib/supabase";
 
 export const BUCKET = "listing-images";
 
-/** How many screenshots a featured listing may hold. */
-export const MAX_IMAGES_PER_LISTING = 4;
+/**
+ * Upload slots, by tier.
+ *
+ * A free listing gets one so that every listing can show something; a featured
+ * one gets four, which is most of what the $5 is for. Counted from the
+ * database rather than from what the client claims to already have.
+ */
+export const MAX_IMAGES_FREE = 1;
+export const MAX_IMAGES_FEATURED = 4;
+
+/** Slots for a listing, given whether its placement is currently paid. */
+export function imageSlotsFor(featured: boolean): number {
+  return featured ? MAX_IMAGES_FEATURED : MAX_IMAGES_FREE;
+}
+
+/** The ceiling, for anything that needs one number (storage sizing, copy). */
+export const MAX_IMAGES_PER_LISTING = MAX_IMAGES_FEATURED;
 
 export interface ListingImage {
   id: string;
-  submissionId: string;
+  /**
+   * Exactly one of these is set, enforced by a check constraint. A submission
+   * id means an owner uploaded it; a slug means we did, for a curated listing
+   * that has no owner to upload anything.
+   */
+  submissionId: string | null;
+  slug: string | null;
   storagePath: string;
   url: string;
   width: number;
@@ -31,7 +52,8 @@ export interface ListingImage {
 
 interface Row {
   id: string;
-  submission_id: string;
+  submission_id: string | null;
+  slug: string | null;
   storage_path: string;
   width: number;
   height: number;
@@ -52,6 +74,7 @@ function toImage(r: Row): ListingImage {
   return {
     id: r.id,
     submissionId: r.submission_id,
+    slug: r.slug,
     storagePath: r.storage_path,
     url: publicUrl(r.storage_path),
     width: r.width,
@@ -85,6 +108,59 @@ export async function approvedImages(submissionId: string): Promise<ListingImage
   return (data as Row[]).map(toImage);
 }
 
+/**
+ * The gallery for a CURATED listing, which has no submissions row.
+ *
+ * These are screenshots we took while reviewing the tool, uploaded from
+ * /admin. Same approval gate as an owner's, because the same thing is true of
+ * both: they render on an indexed public page.
+ */
+export async function approvedImagesForSlug(slug: string): Promise<ListingImage[]> {
+  const db = supabaseAdmin();
+  if (!db || !slug) return [];
+  const { data, error } = await db
+    .from("listing_images")
+    .select("*")
+    .eq("slug", slug)
+    .eq("status", "approved")
+    .order("position", { ascending: true });
+  if (error || !data) return [];
+  return (data as Row[]).map(toImage);
+}
+
+/** Approved curated galleries for several slugs at once, keyed by slug. */
+export async function approvedImagesForSlugs(
+  slugs: string[]
+): Promise<Record<string, ListingImage[]>> {
+  const out: Record<string, ListingImage[]> = {};
+  const db = supabaseAdmin();
+  if (!db || slugs.length === 0) return out;
+  const { data, error } = await db
+    .from("listing_images")
+    .select("*")
+    .in("slug", slugs)
+    .eq("status", "approved")
+    .order("position", { ascending: true });
+  if (error || !data) return out;
+  for (const r of data as Row[]) {
+    if (r.slug) (out[r.slug] ??= []).push(toImage(r));
+  }
+  return out;
+}
+
+/** Everything uploaded for a curated slug, including pending and declined. */
+export async function curatedImages(slug: string): Promise<ListingImage[]> {
+  const db = supabaseAdmin();
+  if (!db || !slug) return [];
+  const { data, error } = await db
+    .from("listing_images")
+    .select("*")
+    .eq("slug", slug)
+    .order("position", { ascending: true });
+  if (error || !data) return [];
+  return (data as Row[]).map(toImage);
+}
+
 /** Approved galleries for several listings at once, keyed by submission id. */
 export async function approvedImagesFor(
   submissionIds: string[]
@@ -100,7 +176,9 @@ export async function approvedImagesFor(
     .order("position", { ascending: true });
   if (error || !data) return out;
   for (const r of data as Row[]) {
-    (out[r.submission_id] ??= []).push(toImage(r));
+    // submission_id is nullable since 0014 (curated images carry a slug
+    // instead), and the query filtered on it, so this is defensive only.
+    if (r.submission_id) (out[r.submission_id] ??= []).push(toImage(r));
   }
   return out;
 }
@@ -133,7 +211,9 @@ export async function pendingImages(limit = 100): Promise<ListingImage[]> {
 }
 
 export async function insertImage(fields: {
-  submissionId: string;
+  /** Exactly one of submissionId or slug. */
+  submissionId?: string | null;
+  slug?: string | null;
   storagePath: string;
   width: number;
   height: number;
@@ -146,7 +226,8 @@ export async function insertImage(fields: {
   const { data, error } = await db
     .from("listing_images")
     .insert({
-      submission_id: fields.submissionId,
+      submission_id: fields.submissionId ?? null,
+      slug: fields.slug ?? null,
       storage_path: fields.storagePath,
       width: fields.width,
       height: fields.height,

@@ -16,6 +16,8 @@ import type { ListingImage } from "@/lib/listing-images";
  * good, and is the right choice only for something that should not sit in
  * storage at all.
  */
+import { CuratedImageUpload } from "@/components/admin/CuratedImageUpload";
+
 export function ImagesTab() {
   const [images, setImages] = useState<ListingImage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,6 +78,8 @@ export function ImagesTab() {
 
   return (
     <div>
+      <CuratedImageUpload />
+
       {error && (
         <div className="mb-5 p-3 rounded-md border border-red-200 bg-red-50 text-sm text-red-700">
           {error}

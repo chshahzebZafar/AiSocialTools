@@ -14,6 +14,8 @@ import { getToolReview, reviewedSlugs, type ToolReview } from "@/lib/tool-review
  * happened once, when ResumeRank Pro went dead), and in that case the page
  * should quietly show one fewer card rather than a broken one.
  */
+import type { CarouselItem } from "@/components/home/ReviewedCarousel";
+
 export interface ReviewedListing {
   tool: AIDirectoryTool;
   review: ToolReview;
@@ -78,4 +80,47 @@ export function formatChecked(iso: string): string {
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+/**
+ * The homepage carousel's data: reviewed listings that have a picture.
+ *
+ * Every written review is a curated entry, so these images come from the
+ * admin uploader rather than from a vendor - which is the only reason a
+ * carousel of product screenshots belongs on this homepage at all.
+ *
+ * Returns [] when nothing has an image yet, and the carousel renders nothing
+ * rather than an empty frame. That is the state today and will be until
+ * screenshots are uploaded in /admin.
+ */
+export async function carouselItems(limit = 12): Promise<CarouselItem[]> {
+  const reviewed = reviewedListings().sort(byFreshness);
+  const slugs = reviewed.map((r) => r.tool.slug);
+
+  const { approvedImagesForSlugs } = await import("@/lib/listing-images");
+  const bySlug = await approvedImagesForSlugs(slugs);
+
+  const out: CarouselItem[] = [];
+  for (const { tool, review } of reviewed) {
+    const img = bySlug[tool.slug]?.[0];
+    const limitation = review.limitations[0];
+    // Both are required: a slide with no picture is a worse version of the
+    // grid below it, and one with no limitation is an advert.
+    if (!img || !limitation) continue;
+    out.push({
+      slug: tool.slug,
+      name: tool.name,
+      category: tool.category,
+      limitation,
+      checkedAt: review.checkedAt,
+      image: {
+        url: img.url,
+        width: img.width,
+        height: img.height,
+        caption: img.caption,
+      },
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
 }
