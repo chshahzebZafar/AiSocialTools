@@ -68,8 +68,14 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
     "browser-image-compression": "^2.0.2",
     "cheerio": "^1.2.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.0.3",
     "firebase": "^12.6.0",
     "firebase-admin": "^14.4.0",
     "gif.js": "^0.2.0",
@@ -86,21 +92,15 @@
     "replicate": "^1.4.0",
     "server-only": "^0.0.1",
     "sharp": "^0.35.5",
+    "tailwindcss": "^4",
+    "typescript": "^5",
     "web-vitals": "^5.1.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
     "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",
     "electron": "^42.0.1",
     "electron-builder": "^26.8.1",
-    "eslint": "^9",
-    "eslint-config-next": "16.0.3",
-    "tailwindcss": "^4",
-    "typescript": "^5",
     "wait-on": "^9.0.10"
   }
 }
