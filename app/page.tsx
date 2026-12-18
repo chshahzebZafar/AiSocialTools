@@ -12,8 +12,10 @@ import {
   byFreshness,
   listingOfTheDay,
   formatChecked,
+  carouselItems,
 } from "@/lib/reviewed-listings";
 import { ReviewedListings } from "@/components/home/ReviewedListings";
+import { ReviewedCarousel } from "@/components/home/ReviewedCarousel";
 import type { Metadata } from "next";
 import { getOGImageUrl } from "@/lib/og-image-generator";
 import { getSiteLinksSearchBoxSchema, getAuthorSchema } from "@/lib/enhanced-schemas";
@@ -74,7 +76,14 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function Home() {
+/**
+ * Matches the listing pages. The carousel reads approved screenshots from the
+ * database, and without this the homepage is baked at build time - an image
+ * uploaded in /admin would not appear until the next deploy.
+ */
+export const revalidate = 300;
+
+export default async function Home() {
   // How many listings carry a written review. It is the number the hero claims
   // and the number that decides what is indexable, so it is read from the
   // reviews themselves rather than typed in - a figure that can drift from
@@ -86,6 +95,10 @@ export default function Home() {
   // into one of them.
   const reviewed = reviewedListings().sort(byFreshness);
   const todaysListing = listingOfTheDay(reviewed);
+
+  // Reviewed listings that have a screenshot. Empty until images are uploaded
+  // in /admin, and the carousel renders nothing rather than an empty frame.
+  const carousel = await carouselItems();
 
   // Homepage strip: paid placements first, then editorial picks to fill.
   // Two separate lists rather than one sorted list, because they are labelled
@@ -296,6 +309,8 @@ export default function Home() {
         {/* ==========================================================
              THE REVIEWS — the page's actual content
              ========================================================== */}
+        <ReviewedCarousel items={carousel} />
+
         <ReviewedListings
           listings={reviewed}
           heading="Recently checked"
