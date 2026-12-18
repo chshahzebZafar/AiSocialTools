@@ -13,12 +13,19 @@ import type { ListingImage } from "@/lib/listing-images";
  * nobody who can open devtools. These exist so a person finds out before
  * choosing a file rather than after uploading one.
  *
- * Pending and declined images are shown to the owner, never to visitors. They
- * paid for the slot, so "we are looking at it" and "we said no, and here is
- * why" are both things they should be able to see without emailing anyone.
+ * Every owner gets the uploader, free or featured; featuring buys more slots,
+ * not the feature itself. A directory with no screenshots is worth less to
+ * everyone, so the free tier carries one.
+ *
+ * Pending and declined images are shown to the owner, never to visitors. It is
+ * their listing, so "we are looking at it" and "we said no, and here is why"
+ * are both things they should be able to see without emailing anyone.
  */
 
 const MAX_MB = 2;
+// Display only. The server decides the real allowance and reports it as
+// `limit`; this is just what we promise featuring would raise it to.
+const FEATURED_SLOTS = 4;
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 
 export function ScreenshotManager({
@@ -31,7 +38,7 @@ export function ScreenshotManager({
   featured: boolean;
 }) {
   const [images, setImages] = useState<ListingImage[]>([]);
-  const [limit, setLimit] = useState(4);
+  const [limit, setLimit] = useState(featured ? FEATURED_SLOTS : 1);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -130,21 +137,6 @@ export function ScreenshotManager({
     }
   }
 
-  // Not a featured listing: say what it would get, and do not render controls
-  // that would only fail.
-  if (!featured) {
-    return (
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-5">
-        <h3 className="font-semibold text-zinc-950 dark:text-white mb-1.5">Screenshots</h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-          Featured listings can show up to {limit} screenshots on their page. Someone
-          choosing between two tools learns more from seeing the interface than from
-          reading about it.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-5">
       <div className="flex items-baseline justify-between gap-3 mb-1.5">
@@ -157,6 +149,12 @@ export function ScreenshotManager({
         PNG, JPEG, WebP or GIF, under {MAX_MB} MB. We convert everything to WebP and
         check each image before it appears on your page.
       </p>
+
+      {!featured && used >= limit && (
+        <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-4">
+          Featuring this listing raises the limit to {FEATURED_SLOTS} screenshots.
+        </p>
+      )}
 
       {error && (
         <p className="flex items-start gap-2 text-sm text-red-600 dark:text-red-400 mb-3">
