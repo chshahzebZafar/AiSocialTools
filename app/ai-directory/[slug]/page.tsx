@@ -15,7 +15,7 @@ import { getToolReview } from "@/lib/tool-reviews";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Calendar, Check, ExternalLink, Sparkles, Tag, TrendingUp, Twitter, X } from "lucide-react";
 import type { Metadata } from "next";
 import { getPublishedToolBySlug } from "@/lib/directory-store";
-import { approvedImages } from "@/lib/listing-images";
+import { approvedImages, approvedImagesForSlug } from "@/lib/listing-images";
 import { outboundRel } from "@/lib/outbound-rel";
 import { ListingGallery } from "@/components/ListingGallery";
 
@@ -119,12 +119,16 @@ export default async function AIDirectoryDetailPage({
   // review block below and whether this page is indexable.
   const review = getToolReview(slug);
 
-  // Screenshots the vendor uploaded and a reviewer approved. Only
-  // user-submitted listings have a submissions row, and only featured ones can
-  // upload, so this is empty for everything else - and approvedImages returns
-  // [] rather than throwing when the store is unreachable, because a gallery
-  // failing should never take the page down with it.
-  const screenshots = tool.submissionId ? await approvedImages(tool.submissionId) : [];
+  // Approved screenshots, from whichever of the two owners this listing has.
+  // A submitted listing's images hang off its submissions row; a curated one
+  // has no such row, so its images are keyed by slug and uploaded from /admin.
+  // Only one can ever match, so the order of the two is arbitrary.
+  //
+  // Both return [] rather than throwing when the store is unreachable: a
+  // gallery failing should never take the page down with it.
+  const screenshots = tool.submissionId
+    ? await approvedImages(tool.submissionId)
+    : await approvedImagesForSlug(slug);
 
   const alternatives = (tool.alternatives || [])
     .map((altSlug) => getDirectoryToolBySlug(altSlug))

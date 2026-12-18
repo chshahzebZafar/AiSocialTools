@@ -6,7 +6,8 @@ import { isSponsored } from "@/lib/ai-directory";
 import { processUpload, MAX_UPLOAD_BYTES } from "@/lib/image-pipeline";
 import {
   BUCKET,
-  MAX_IMAGES_PER_LISTING,
+  imageSlotsFor,
+  MAX_IMAGES_FEATURED,
   ownerImages,
   insertImage,
   deleteImage,
@@ -69,12 +70,17 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: owned.error }, { status: owned.status });
   }
 
+  const featured = isSponsored(owned.row);
   const images = await ownerImages(owned.row.id);
   return NextResponse.json({
     ok: true,
     images,
-    limit: MAX_IMAGES_PER_LISTING,
-    eligible: isSponsored(owned.row),
+    limit: imageSlotsFor(featured),
+    featuredLimit: MAX_IMAGES_FEATURED,
+    featured,
+    // Every approved listing may now upload; featured ones simply get more
+    // slots. Kept in the payload because the UI still branches on it.
+    eligible: true,
   });
 }
 
@@ -97,17 +103,6 @@ export async function POST(req: Request) {
   }
   const row = owned.row;
 
-  // Gate 2: featured placements only.
-  if (!isSponsored(row)) {
-    return NextResponse.json(
-      {
-        error: "Screenshots are part of a featured placement.",
-        upgrade: true,
-      },
-      { status: 402 }
-    );
-  }
-
   if (row.status === "declined") {
     return NextResponse.json(
       { error: "This listing was not accepted, so it cannot take screenshots." },
@@ -115,16 +110,29 @@ export async function POST(req: Request) {
     );
   }
 
-  // Gate 3: counted from the database, not from the client.
+  // Gate 2: slots, counted from the database rather than from the client.
+  // A free listing gets one so that every listing can show something; a
+  // featured one gets four. Running out on the free tier is an upgrade
+  // prompt, running out on the paid tier is simply full.
+  const featured = isSponsored(row);
+  const slots = imageSlotsFor(featured);
   const existing = await ownerImages(row.id);
   const live = existing.filter((i) => i.status !== "declined");
-  if (live.length >= MAX_IMAGES_PER_LISTING) {
-    return NextResponse.json(
-      {
-        error: `A listing can hold ${MAX_IMAGES_PER_LISTING} screenshots. Remove one to add another.`,
-      },
-      { status: 409 }
-    );
+  if (live.length >= slots) {
+    return featured
+      ? NextResponse.json(
+          {
+            error: `A featured listing can hold ${slots} screenshots. Remove one to add another.`,
+          },
+          { status: 409 }
+        )
+      : NextResponse.json(
+          {
+            error: `A free listing can hold ${slots} screenshot. Featuring it raises that to ${MAX_IMAGES_FEATURED}.`,
+            upgrade: true,
+          },
+          { status: 402 }
+        );
   }
 
   const file = form.get("file");
