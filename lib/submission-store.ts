@@ -107,7 +107,14 @@ export async function listSubmissions(limit = 200): Promise<StoredRow[]> {
       .orderBy("submittedAt", "desc")
       .limit(limit)
       .get();
-    return snap.docs
+    // Typed structurally rather than leaning on Firestore's own types.
+    // @google-cloud/firestore is an OPTIONAL dependency of firebase-admin, so
+    // on a host that skips optional packages it is absent, Firestore degrades
+    // to any, and this chain fails the build with implicit-any on both
+    // callbacks. Naming the two members actually used keeps the build working
+    // whether or not that package is installed.
+    const docs = snap.docs as Array<{ id: string; data: () => unknown }>;
+    return docs
       .map((d) => ({ id: d.id, ...(d.data() as object) }) as StoredRow)
       .filter((r) => r.status !== "awaiting_payment");
   }
