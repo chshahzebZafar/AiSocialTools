@@ -38,6 +38,9 @@ type SortKey = "featured" | "recent" | "trending" | "name";
  * category + pricing with no dates, so "recently added" has nothing to sort
  * on there; those results stay in index order and the UI says so.
  */
+/** Cards added per "Load more". Four rows of the widest grid. */
+const PAGE_STEP = 48;
+
 const sortOptions: Array<{ key: SortKey; label: string }> = [
   { key: "featured", label: "Featured" },
   { key: "recent", label: "Recently added" },
@@ -228,6 +231,12 @@ export default function AIDirectoryPage() {
   const [selectedCategory, setSelectedCategory] = useState<"All" | AICategory>("All");
   const [selectedPricing, setSelectedPricing] = useState<"All" | AIPricing>("All");
   const [sortBy, setSortBy] = useState<SortKey>("featured");
+  /**
+   * How many cards are in the DOM. The reviewed set has outgrown a single
+   * render - every entry was being mounted on load, with its own Reveal
+   * observer, so the page paid for hundreds of cards nobody scrolled to.
+   */
+  const [shown, setShown] = useState(PAGE_STEP);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   // Tools approved in /admin are published from Firestore without a deploy.
@@ -350,6 +359,11 @@ export default function AIDirectoryPage() {
       return true;
     });
   }, [approved, selectedCategory, selectedPricing, deferredSearch]);
+
+  // Narrowing or reordering the list makes the old window meaningless.
+  useEffect(() => {
+    setShown(PAGE_STEP);
+  }, [deferredSearch, selectedCategory, selectedPricing, sortBy]);
 
   const sorted = useMemo(() => {
     // Paid placements ride at the top of every sort order except A-Z, where
@@ -664,11 +678,25 @@ export default function AIDirectoryPage() {
 
             {sorted.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {sorted.map((tool, i) => (
-                  <Reveal key={tool.slug} delay={Math.min(i * 30, 250)}>
+                {sorted.slice(0, shown).map((tool, i) => (
+                  <Reveal key={tool.slug} delay={Math.min((i % PAGE_STEP) * 30, 250)}>
                     <ToolCard tool={tool} />
                   </Reveal>
                 ))}
+              </div>
+            )}
+
+            {shown < sorted.length && (
+              <div className="mt-8 flex flex-col items-center gap-2">
+                <button
+                  onClick={() => setShown((n) => n + PAGE_STEP)}
+                  className="h-10 px-5 text-sm font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors"
+                >
+                  Load more tools
+                </button>
+                <p className="text-xs text-zinc-400 dark:text-zinc-500 tabular-nums">
+                  Showing {shown} of {sorted.length}
+                </p>
               </div>
             )}
 

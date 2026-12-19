@@ -148,6 +148,37 @@ export async function approvedImagesForSlugs(
   return out;
 }
 
+/**
+ * Every image for several submissions at once, keyed by submission id, in all
+ * states - pending, approved and declined.
+ *
+ * The admin list uses this. Reviewing a tool and the screenshot it sent are
+ * the same decision, so they belong on the same card; fetching per row would
+ * mean one query per submission on a page of fifty.
+ */
+export async function imagesForSubmissions(
+  ids: string[]
+): Promise<Record<string, ListingImage[]>> {
+  const out: Record<string, ListingImage[]> = {};
+  const db = supabaseAdmin();
+  if (!db || ids.length === 0) return out;
+  // Chunked: a few hundred ids in one `in` filter makes a URL long enough for
+  // PostgREST to reject it.
+  const CHUNK = 100;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const { data, error } = await db
+      .from("listing_images")
+      .select("*")
+      .in("submission_id", ids.slice(i, i + CHUNK))
+      .order("position", { ascending: true });
+    if (error || !data) continue;
+    for (const r of data as Row[]) {
+      if (r.submission_id) (out[r.submission_id] ??= []).push(toImage(r));
+    }
+  }
+  return out;
+}
+
 /** Everything uploaded for a curated slug, including pending and declined. */
 export async function curatedImages(slug: string): Promise<ListingImage[]> {
   const db = supabaseAdmin();

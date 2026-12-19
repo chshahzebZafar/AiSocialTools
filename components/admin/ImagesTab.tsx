@@ -88,7 +88,11 @@ export function ImagesTab() {
 
       {images.length === 0 ? (
         <div className="rounded-xl border border-zinc-200 p-8 text-center">
-          <p className="text-sm text-zinc-500">Nothing waiting. Screenshots appear here when a featured listing uploads one.</p>
+          <p className="text-sm text-zinc-500">
+            Nothing waiting. Screenshots an owner uploads are reviewed on their
+            listing, under Submissions \u2014 the tool and its picture are one
+            decision. Images you add above for curated listings land here.
+          </p>
         </div>
       ) : (
         <>

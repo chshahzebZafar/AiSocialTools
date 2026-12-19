@@ -96,8 +96,35 @@ function rowFromSupabase(
   };
 }
 
-/** Newest-first list for /admin, including the private notes. */
-export async function listSubmissions(limit = 200): Promise<StoredRow[]> {
+/**
+ * How many rows listSubmissions would return across every page. The admin UI
+ * needs this to know when it has them all; a page of results cannot say.
+ */
+export async function countSubmissions(): Promise<number> {
+  const db = supabaseAdmin();
+  if (!db) {
+    const fs = getDb();
+    if (!fs) return 0;
+    const snap = await fs.collection(SUBMISSIONS).count().get();
+    return (snap.data() as { count: number }).count;
+  }
+  const { count, error } = await db
+    .from("submissions")
+    .select("id", { count: "exact", head: true })
+    .neq("status", "awaiting_payment");
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+/**
+ * Newest-first list for /admin, including the private notes.
+ *
+ * Takes an offset so the caller can walk the whole table. It used to be
+ * limit-only, capped at 500, which silently hid every submission past the
+ * 500th - invisible to the admin who is supposed to be moderating them, not
+ * just to visitors.
+ */
+export async function listSubmissions(limit = 200, offset = 0): Promise<StoredRow[]> {
   const db = supabaseAdmin();
   if (!db) {
     const fs = getDb();
@@ -105,6 +132,7 @@ export async function listSubmissions(limit = 200): Promise<StoredRow[]> {
     const snap = await fs
       .collection(SUBMISSIONS)
       .orderBy("submittedAt", "desc")
+      .offset(offset)
       .limit(limit)
       .get();
     // Typed structurally rather than leaning on Firestore's own types.
@@ -127,7 +155,7 @@ export async function listSubmissions(limit = 200): Promise<StoredRow[]> {
     // visible to their owner, who is the only person who can resolve them.
     .neq("status", "awaiting_payment")
     .order("submitted_at", { ascending: false })
-    .limit(limit);
+    .range(offset, offset + limit - 1);
   if (error) throw new Error(error.message);
 
   const ids = (data ?? []).map((r) => String(r.id));
