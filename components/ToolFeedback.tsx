@@ -72,7 +72,7 @@ export default function ToolFeedback({ toolName, formspreeId = "YOUR_FORM_ID" }:
 
   return (
     <section className="border-t border-zinc-200 dark:border-zinc-800">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         {/* Header */}
         <div className="mb-8">
           <h2 className="text-xl sm:text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-2">

@@ -107,7 +107,7 @@ export default function SubmitPage() {
       <Header />
       <main className="flex-1">
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <Link
               href="/account"
               className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors mb-5"
@@ -159,7 +159,7 @@ export default function SubmitPage() {
         </section>
 
         <section>
-          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
             {step === "details" ? (
               <form
                 onSubmit={(e) => {

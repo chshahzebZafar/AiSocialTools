@@ -38,6 +38,9 @@ type SortKey = "featured" | "recent" | "trending" | "name";
  * category + pricing with no dates, so "recently added" has nothing to sort
  * on there; those results stay in index order and the UI says so.
  */
+/** Cards added per "Load more". Four rows of the widest grid. */
+const PAGE_STEP = 48;
+
 const sortOptions: Array<{ key: SortKey; label: string }> = [
   { key: "featured", label: "Featured" },
   { key: "recent", label: "Recently added" },
@@ -228,6 +231,12 @@ export default function AIDirectoryPage() {
   const [selectedCategory, setSelectedCategory] = useState<"All" | AICategory>("All");
   const [selectedPricing, setSelectedPricing] = useState<"All" | AIPricing>("All");
   const [sortBy, setSortBy] = useState<SortKey>("featured");
+  /**
+   * How many cards are in the DOM. The reviewed set has outgrown a single
+   * render - every entry was being mounted on load, with its own Reveal
+   * observer, so the page paid for hundreds of cards nobody scrolled to.
+   */
+  const [shown, setShown] = useState(PAGE_STEP);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   // Tools approved in /admin are published from Firestore without a deploy.
@@ -351,6 +360,11 @@ export default function AIDirectoryPage() {
     });
   }, [approved, selectedCategory, selectedPricing, deferredSearch]);
 
+  // Narrowing or reordering the list makes the old window meaningless.
+  useEffect(() => {
+    setShown(PAGE_STEP);
+  }, [deferredSearch, selectedCategory, selectedPricing, sortBy]);
+
   const sorted = useMemo(() => {
     // Paid placements ride at the top of every sort order except A-Z, where
     // alphabetical has to mean alphabetical or the control is lying.
@@ -447,7 +461,7 @@ export default function AIDirectoryPage() {
         <section className="relative overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
           <div className="aurora" aria-hidden />
           <div className="absolute inset-0 bg-dot-grid-animated opacity-50" aria-hidden />
-          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 text-center">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 text-center">
             <Breadcrumbs center />
             <Badge variant="accent" className="mb-6 float-soft">
               <Sparkles className="w-3 h-3" />
@@ -484,7 +498,7 @@ export default function AIDirectoryPage() {
             exists; these answer a question ("what can I use for free") and give
             a reason for every pick, which is what gets linked to. */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="mb-6">
               <Badge variant="neutral" className="mb-3">Curated</Badge>
               <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight">
@@ -520,7 +534,7 @@ export default function AIDirectoryPage() {
             linkable. The filter buttons above are client-side only and produce
             no URL, which is why the category pages exist. */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="mb-6">
               <Badge variant="neutral" className="mb-3">Browse</Badge>
               <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight">
@@ -545,7 +559,7 @@ export default function AIDirectoryPage() {
         </section>
 
         <section id="all-tools" className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
               <div>
                 <Badge variant="neutral" className="mb-3">Directory</Badge>
@@ -664,11 +678,25 @@ export default function AIDirectoryPage() {
 
             {sorted.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {sorted.map((tool, i) => (
-                  <Reveal key={tool.slug} delay={Math.min(i * 30, 250)}>
+                {sorted.slice(0, shown).map((tool, i) => (
+                  <Reveal key={tool.slug} delay={Math.min((i % PAGE_STEP) * 30, 250)}>
                     <ToolCard tool={tool} />
                   </Reveal>
                 ))}
+              </div>
+            )}
+
+            {shown < sorted.length && (
+              <div className="mt-8 flex flex-col items-center gap-2">
+                <button
+                  onClick={() => setShown((n) => n + PAGE_STEP)}
+                  className="h-10 px-5 text-sm font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors"
+                >
+                  Load more tools
+                </button>
+                <p className="text-xs text-zinc-400 dark:text-zinc-500 tabular-nums">
+                  Showing {shown} of {sorted.length}
+                </p>
               </div>
             )}
 
@@ -738,7 +766,7 @@ export default function AIDirectoryPage() {
 
         {/* ── User Reviews — dual marquee ── */}
         <section className="border-b border-zinc-200 dark:border-zinc-800 overflow-hidden bg-gradient-to-b from-white to-zinc-50 dark:from-zinc-950 dark:to-zinc-900/60">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-4">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-4">
             <div className="text-center mb-10">
               <Badge variant="neutral" className="mb-3">Reviews</Badge>
               <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight">
@@ -818,7 +846,7 @@ export default function AIDirectoryPage() {
 
         {/* ── FAQ ── */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="mb-8">
               <Badge variant="neutral" className="mb-3">FAQ</Badge>
               <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight">
@@ -851,7 +879,7 @@ export default function AIDirectoryPage() {
 
         {/* ── Submit CTA ── */}
         <section className="bg-zinc-950 dark:bg-zinc-900">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center">
             <h2 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight mb-3">
               Built an AI tool? List it free.
             </h2>

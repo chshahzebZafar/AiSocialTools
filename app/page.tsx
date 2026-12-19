@@ -387,7 +387,7 @@ export default async function Home() {
              shows an empty shelf advertising that nobody has bought one. */}
         {sponsoredAITools.length > 0 && (
           <section className="border-b border-zinc-200 dark:border-zinc-800 bg-gradient-to-b from-amber-50/40 to-transparent dark:from-amber-500/[0.04]">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
               <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
                 <div className="max-w-2xl">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-4">
@@ -450,7 +450,7 @@ export default async function Home() {
              AI DIRECTORY HIGHLIGHT
              ========================================================== */}
         <section className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/40">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-12">
               <div className="max-w-2xl">
                 <Badge variant="accent" className="mb-4">
@@ -513,7 +513,7 @@ export default async function Home() {
              CTA — confident dark block, indigo accent
              ========================================================== */}
         <section className="bg-zinc-950 dark:bg-zinc-900 border-y border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-white tracking-tight mb-5 max-w-3xl mx-auto">
               Find the right AI tool without the guesswork.
             </h2>
@@ -543,7 +543,7 @@ export default async function Home() {
              SUPPORT THE AUTHOR — quiet, elegant, not desperate
              ========================================================== */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
               <div className="lg:col-span-7">
                 <Badge variant="neutral" className="mb-4">

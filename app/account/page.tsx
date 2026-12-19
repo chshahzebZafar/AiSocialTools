@@ -96,7 +96,7 @@ export default function AccountPage() {
       <Header />
       <main className="flex-1">
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-1.5">
@@ -133,7 +133,7 @@ export default function AccountPage() {
         </section>
 
         <section>
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
             {!emailVerified && (
               <div className="mb-6 flex gap-3 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4">
                 <Mail className="w-4 h-4 mt-0.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />

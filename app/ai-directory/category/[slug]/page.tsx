@@ -105,7 +105,7 @@ export default async function CategoryPage({
         <section className="relative overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
           <div className="aurora" aria-hidden />
           <div className="absolute inset-0 bg-dot-grid-animated opacity-50" aria-hidden />
-          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <Breadcrumbs embedded />
             <Link
               href="/ai-directory"
@@ -133,7 +133,7 @@ export default async function CategoryPage({
 
         {/* What to look for - the part that makes this page worth reading */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
             <h2 className="text-xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-5">
               What to check before you commit
             </h2>
@@ -150,7 +150,7 @@ export default async function CategoryPage({
 
         {/* Comparison table */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
             <h2 className="text-xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-1">
               {category.heading} compared
             </h2>
@@ -237,7 +237,7 @@ export default async function CategoryPage({
 
         {/* Related categories - internal linking, so these pages are reachable */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
             <h2 className="text-xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-5">
               Other categories
             </h2>
@@ -256,7 +256,7 @@ export default async function CategoryPage({
         </section>
 
         <section>
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
             <h2 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-2">
               Built something in {category.name.toLowerCase()}?
             </h2>

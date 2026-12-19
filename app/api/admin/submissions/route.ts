@@ -5,18 +5,22 @@ import { getDb, SUBMISSIONS, type SubmissionStatus } from "@/lib/firebase-admin"
 import { slugify } from "@/lib/directory-live";
 import {
   listSubmissions,
+  countSubmissions,
   getSubmission,
   updateSubmission,
   submissionsOnSupabase,
 } from "@/lib/submission-store";
 import { sendDecisionEmail } from "@/lib/submission-emails";
 import { aiDirectoryTools } from "@/lib/ai-directory";
+import { imagesForSubmissions } from "@/lib/listing-images";
 
 export const runtime = "nodejs";
 // Always read live data; an admin inbox must never be served from a cache.
 export const dynamic = "force-dynamic";
 
 const STATUSES: SubmissionStatus[] = ["new", "approved", "declined", "spam"];
+// Per request, not per table. The caller walks the whole table with `offset`;
+// this only bounds how much one response may carry.
 const MAX_LIMIT = 500;
 
 async function requireAdmin(): Promise<NextResponse | null> {
@@ -54,16 +58,29 @@ export async function GET(req: Request) {
     Math.max(Number(url.searchParams.get("limit")) || 200, 1),
     MAX_LIMIT
   );
+  const offset = Math.max(Number(url.searchParams.get("offset")) || 0, 0);
 
   try {
-    const items = await listSubmissions(limit);
+    const [items, total] = await Promise.all([
+      listSubmissions(limit, offset),
+      countSubmissions(),
+    ]);
+
+    // Screenshots ride along with the submissions they belong to, so the admin
+    // can approve a tool and its image in one place instead of hunting through
+    // a separate queue. One batched query per page, not one per row.
+    const images = await imagesForSubmissions(items.map((i) => String(i.id)));
+
     return NextResponse.json({
       ok: true,
       count: items.length,
+      total,
+      offset,
+      limit,
       // Named so a zero count can be diagnosed without guessing which store
       // answered - the same instrumentation that found the Firestore quota.
       source: submissionsOnSupabase() ? "supabase" : "firestore",
-      items,
+      items: items.map((i) => ({ ...i, images: images[String(i.id)] ?? [] })),
     });
   } catch (err) {
     // eslint-disable-next-line no-console

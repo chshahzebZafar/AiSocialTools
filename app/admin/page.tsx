@@ -46,7 +46,35 @@ interface Submission {
   notifiedAt?: string;
   source?: string;
   reviewedAt?: string;
+  /** Screenshots this listing uploaded, in every state. Sent with the row. */
+  images?: AdminImage[];
 }
+
+interface AdminImage {
+  id: string;
+  url: string;
+  width: number;
+  height: number;
+  bytes: number;
+  caption: string | null;
+  status: "pending" | "approved" | "declined";
+  uploadedAt: string;
+}
+
+type SortKey = "newest" | "oldest" | "name" | "status" | "images";
+
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: "newest", label: "Newest" },
+  { key: "oldest", label: "Oldest" },
+  { key: "name", label: "Name" },
+  { key: "status", label: "Status" },
+  { key: "images", label: "Most images" },
+];
+
+/** Rows drawn at once. The list is long; the DOM does not need all of it. */
+const PAGE_SIZE = 50;
+/** Rows per request while walking the table. Bounded by the API at 500. */
+const FETCH_PAGE = 250;
 
 const STATUSES: Status[] = ["new", "approved", "declined", "spam"];
 
@@ -107,22 +135,61 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<SortKey>("newest");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [page, setPage] = useState(0);
+  const [loadingAll, setLoadingAll] = useState(false);
+  const [imgBusy, setImgBusy] = useState<string | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [shotBusy, setShotBusy] = useState<string | null>(null);
+  const [backfill, setBackfill] = useState<{
+    missing: number;
+    running: boolean;
+    note: string;
+  }>({ missing: -1, running: false, note: "" });
 
+  /**
+   * Walks the whole table rather than taking the first page.
+   *
+   * The old call asked for 500 and stopped there, which was not a display
+   * limit: everything past the 500th row was invisible to the person meant to
+   * be moderating it. Counts, search and bulk actions all work across the full
+   * set, so the full set has to be here; rendering is paged separately.
+   *
+   * Rows land as each page arrives, so a long list fills in rather than
+   * showing nothing until the end.
+   */
   const load = useCallback(async () => {
     setLoadError("");
-    const res = await fetch("/api/admin/submissions?limit=500", { cache: "no-store" });
-    if (res.status === 401) {
-      setAuthed(false);
-      return;
+    setLoadingAll(true);
+    try {
+      const all: Submission[] = [];
+      for (let offset = 0; ; offset += FETCH_PAGE) {
+        const res = await fetch(
+          `/api/admin/submissions?limit=${FETCH_PAGE}&offset=${offset}`,
+          { cache: "no-store" }
+        );
+        if (res.status === 401) {
+          setAuthed(false);
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setAuthed(true);
+          setLoadError(data.error || "Could not load submissions.");
+          return;
+        }
+        const batch: Submission[] = data.items || [];
+        all.push(...batch);
+        setAuthed(true);
+        setItems([...all]);
+        // Stop on a short page as well as on the count, so a wrong total
+        // cannot spin this forever.
+        if (!batch.length || all.length >= (Number(data.total) || all.length)) break;
+      }
+    } finally {
+      setLoadingAll(false);
     }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setAuthed(true);
-      setLoadError(data.error || "Could not load submissions.");
-      return;
-    }
-    setAuthed(true);
-    setItems(data.items || []);
   }, []);
 
   useEffect(() => {
@@ -184,9 +251,176 @@ export default function AdminPage() {
   }
 
   /**
+   * Sets the same status on every selected row.
+   *
+   * Rows that saved keep the new status; only the ones that failed roll back,
+   * because throwing away work that succeeded to keep the code simple would
+   * mean redoing it by hand.
+   */
+  async function bulkStatus(status: Status) {
+    const ids = [...selected];
+    if (!ids.length) return;
+    setBulkBusy(true);
+    const before = items;
+    setItems((prev) => prev.map((s) => (selected.has(s.id) ? { ...s, status } : s)));
+    const settled = await Promise.all(
+      ids.map(async (id) => ({
+        id,
+        ok: await fetch("/api/admin/submissions", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, status }),
+        })
+          .then((r) => r.ok)
+          .catch(() => false),
+      }))
+    );
+    const bad = new Set(settled.filter((r) => !r.ok).map((r) => r.id));
+    if (bad.size) {
+      setItems((prev) =>
+        prev.map((s) => (bad.has(s.id) ? before.find((b) => b.id === s.id) ?? s : s))
+      );
+      setLoadError(`${bad.size} of ${ids.length} could not be updated.`);
+    }
+    setSelected(new Set());
+    setBulkBusy(false);
+  }
+
+  /**
+   * Take (or retake) a listing's screenshot from its own URL.
+   *
+   * A retake replaces: a listing carries one screenshot, and a site that has
+   * been redesigned should not leave the old one behind.
+   */
+  async function captureShot(id: string, url: string) {
+    setShotBusy(id);
+    const res = await fetch("/api/admin/screenshots", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "one", id, url }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.image) {
+      setItems((prev) =>
+        prev.map((s) =>
+          s.id === id
+            ? {
+                ...s,
+                images: [
+                  {
+                    id: data.image.id,
+                    url: data.image.url,
+                    width: 0,
+                    height: 0,
+                    bytes: 0,
+                    caption: null,
+                    status: (data.image.status || "approved") as "approved" | "pending",
+                    uploadedAt: new Date().toISOString(),
+                  },
+                ],
+              }
+            : s
+        )
+      );
+      if (data.held) {
+        setLoadError(
+          `Captured, but held for review: ${data.heldReason || "it did not look like the site."}`
+        );
+      } else {
+        setLoadError("");
+      }
+    } else {
+      setLoadError(data.error || "Could not capture that site.");
+    }
+    setShotBusy(null);
+  }
+
+  /** How many approved listings still have no screenshot. */
+  const loadBackfillCount = useCallback(async () => {
+    const res = await fetch("/api/admin/screenshots", { cache: "no-store" });
+    if (!res.ok) return;
+    const d = await res.json().catch(() => ({}));
+    setBackfill((b) => ({ ...b, missing: Number(d.missing) || 0 }));
+  }, []);
+
+  useEffect(() => {
+    if (authed) void loadBackfillCount();
+  }, [authed, loadBackfillCount]);
+
+  /**
+   * Work through the listings with no screenshot, a few at a time.
+   *
+   * The capture services are free and we would rather take a while over the
+   * backlog than be blocked partway through it, so each round is small and
+   * the server spaces the captures inside it.
+   */
+  async function runBackfill() {
+    setBackfill((b) => ({ ...b, running: true, note: "Capturing…" }));
+    let done = 0;
+    let heldTotal = 0;
+    for (;;) {
+      const res = await fetch("/api/admin/screenshots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "backfill" }),
+      });
+      if (!res.ok) {
+        setBackfill((b) => ({ ...b, running: false, note: "That round failed." }));
+        return;
+      }
+      const d = await res.json().catch(() => ({}));
+      done += Number(d.captured) || 0;
+      heldTotal += Number(d.held) || 0;
+      setBackfill({
+        missing: Number(d.remaining) || 0,
+        running: true,
+        note: `${done} published, ${heldTotal} held for review, ${d.remaining} to go`,
+      });
+      if (!d.remaining || (!d.captured && !d.failed)) break;
+    }
+    setBackfill((b) => ({
+      ...b,
+      running: false,
+      note: heldTotal
+        ? `Done. ${done} published, ${heldTotal} held for you to check below.`
+        : `Done. ${done} published.`,
+    }));
+    await load();
+  }
+
+  /** Delete one screenshot. */
+  async function imageAct(imageId: string, action: "approve" | "decline" | "delete") {
+    if (action === "delete" && !window.confirm("Delete this image permanently?")) return;
+    setImgBusy(imageId);
+    const res = await fetch("/api/admin/images", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageId, action }),
+    });
+    if (res.ok) {
+      setItems((prev) =>
+        prev.map((s) => ({
+          ...s,
+          images:
+            action === "delete"
+              ? (s.images ?? []).filter((i) => i.id !== imageId)
+              : (s.images ?? []).map((i) =>
+                  i.id === imageId
+                    ? { ...i, status: action === "approve" ? "approved" : "declined" }
+                    : i
+                ),
+        }))
+      );
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setLoadError(d.error || "Could not update that image.");
+    }
+    setImgBusy(null);
+  }
+
+  /**
    * Dashboard figures. Derived from the rows already loaded rather than
-   * fetched separately: the list is capped at a few hundred, so a second
-   * round trip would buy nothing.
+   * fetched separately.
    */
   type AdminUser = {
     id: string;
@@ -294,6 +528,52 @@ export default function AdminPage() {
         .includes(q);
     });
   }, [items, filter, plan, search]);
+
+  const sorted = useMemo(() => {
+    const arr = [...visible];
+    const by = {
+      newest: (a: Submission, b: Submission) =>
+        (b.submittedAt || "").localeCompare(a.submittedAt || ""),
+      oldest: (a: Submission, b: Submission) =>
+        (a.submittedAt || "").localeCompare(b.submittedAt || ""),
+      name: (a: Submission, b: Submission) =>
+        (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }),
+      status: (a: Submission, b: Submission) =>
+        (a.status || "new").localeCompare(b.status || "new"),
+      images: (a: Submission, b: Submission) =>
+        (b.images?.length || 0) - (a.images?.length || 0),
+    }[sortBy];
+    return arr.sort(by);
+  }, [visible, sortBy]);
+
+  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const pageSafe = Math.min(page, pageCount - 1);
+  const paged = sorted.slice(pageSafe * PAGE_SIZE, pageSafe * PAGE_SIZE + PAGE_SIZE);
+
+  // Narrowing the list invalidates whatever page you were on.
+  useEffect(() => {
+    setPage(0);
+  }, [filter, plan, search, sortBy]);
+
+  /** Selection follows what you can see: never act on a hidden row. */
+  const pageIds = paged.map((s) => s.id);
+  const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  function togglePage() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allOnPageSelected) for (const id of pageIds) next.delete(id);
+      else for (const id of pageIds) next.add(id);
+      return next;
+    });
+  }
 
   if (authed === null) {
     return <p className="p-8 text-sm text-zinc-500">Loading…</p>;
@@ -441,20 +721,114 @@ export default function AdminPage() {
         />
       </div>
 
-      {visible.length === 0 ? (
+      {/* Screenshots are taken from each listing's own site. This is the
+          backlog of approved listings that have not had one yet. */}
+      {backfill.missing > 0 && (
+        <div className="flex flex-wrap items-center gap-3 mb-3 p-3 rounded-lg border border-amber-200 bg-amber-50 text-sm">
+          <span className="text-amber-900">
+            <strong className="tabular-nums">{backfill.missing}</strong> approved
+            {backfill.missing === 1 ? " listing has" : " listings have"} no screenshot.
+          </span>
+          <button
+            onClick={() => void runBackfill()}
+            disabled={backfill.running}
+            className="h-7 px-2.5 text-xs font-medium rounded-md bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50"
+          >
+            {backfill.running ? "Capturing\u2026" : "Capture them"}
+          </button>
+          {backfill.note && (
+            <span className="text-xs text-amber-800 tabular-nums">{backfill.note}</span>
+          )}
+        </div>
+      )}
+
+      {/* Sort, selection and how much of the list you are looking at. */}
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <span className="text-xs uppercase tracking-wider text-zinc-400">Sort</span>
+        {SORTS.map((o) => (
+          <button
+            key={o.key}
+            onClick={() => setSortBy(o.key)}
+            aria-pressed={sortBy === o.key}
+            className={`h-7 px-2.5 text-xs font-medium rounded-md border transition-colors ${
+              sortBy === o.key
+                ? "bg-zinc-950 text-white border-zinc-950"
+                : "bg-white text-zinc-700 border-zinc-300 hover:border-zinc-400"
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+
+        <span className="ml-auto text-xs text-zinc-500 tabular-nums">
+          {sorted.length === 0
+            ? "No rows"
+            : `${pageSafe * PAGE_SIZE + 1}\u2013${pageSafe * PAGE_SIZE + paged.length} of ${sorted.length}`}
+          {loadingAll && " \u00b7 still loading\u2026"}
+        </span>
+      </div>
+
+      {/* Bulk actions. Only ever act on rows you can currently see. */}
+      {sorted.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
+          <label className="inline-flex items-center gap-2 text-zinc-600">
+            <input
+              type="checkbox"
+              checked={allOnPageSelected}
+              onChange={togglePage}
+              className="w-4 h-4 accent-zinc-900"
+            />
+            Select page
+          </label>
+          {selected.size > 0 && (
+            <>
+              <span className="text-zinc-500 tabular-nums">{selected.size} selected</span>
+              {STATUSES.map((st) => (
+                <button
+                  key={st}
+                  onClick={() => void bulkStatus(st)}
+                  disabled={bulkBusy}
+                  className="h-7 px-2.5 text-xs font-medium rounded-md border border-zinc-300 bg-white hover:border-zinc-400 disabled:opacity-50"
+                >
+                  Mark {st}
+                </button>
+              ))}
+              <button
+                onClick={() => setSelected(new Set())}
+                className="h-7 px-2.5 text-xs rounded-md text-zinc-500 hover:text-zinc-800"
+              >
+                Clear
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {sorted.length === 0 ? (
         <p className="text-sm text-zinc-500 py-16 text-center border border-dashed border-zinc-300 rounded-lg">
           Nothing here.
         </p>
       ) : (
         <div className="space-y-2">
-          {visible.map((s) => {
+          {paged.map((s) => {
             const status = (s.status || "new") as Status;
             const open = openId === s.id;
             return (
               <div key={s.id} className="bg-white border border-zinc-200 rounded-lg">
+                {/* The checkbox sits outside the disclosure button: a control
+                    inside a button cannot be clicked without also toggling it. */}
+                <div className="flex items-start">
+                <label className="pl-4 pt-4 shrink-0 cursor-pointer" aria-label={`Select ${s.name || "listing"}`}>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(s.id)}
+                    onChange={() => toggleOne(s.id)}
+                    className="w-4 h-4 accent-zinc-900 align-middle"
+                  />
+                </label>
                 <button
                   onClick={() => setOpenId(open ? null : s.id)}
-                  className="w-full text-left p-4 flex items-start gap-3"
+                  className="flex-1 min-w-0 text-left p-4 flex items-start gap-3"
                 >
                   <span className={`mt-0.5 text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full border ${STATUS_STYLE[status]}`}>
                     {status}
@@ -469,13 +843,120 @@ export default function AdminPage() {
                       {s.submitterEmail ? ` · ${s.submitterEmail}` : ""}
                     </span>
                   </span>
+                  {(s.images?.length ?? 0) > 0 && (
+                    <span
+                      className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${
+                        s.images!.some((i) => i.status === "pending")
+                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                          : "bg-zinc-50 text-zinc-500 border-zinc-200"
+                      }`}
+                    >
+                      {s.images!.some((i) => i.status === "pending") ? "pending" : "shot"}
+                    </span>
+                  )}
                   <span className="text-xs text-zinc-400 whitespace-nowrap">
                     {s.submittedAt ? new Date(s.submittedAt).toLocaleDateString() : ""}
                   </span>
                 </button>
+                </div>
 
                 {open && (
                   <div className="border-t border-zinc-200 p-4 space-y-4 text-sm">
+                    {/* Screenshots, on the card rather than in a queue of their
+                        own. Judging a tool and judging the picture it sent are
+                        the same decision, and splitting them across two tabs
+                        meant doing the same triage twice. */}
+                    {(s.images?.length ?? 0) === 0 && (
+                      <div className="rounded-md border border-dashed border-zinc-300 p-3 flex items-center gap-3">
+                        <p className="text-zinc-500 text-xs flex-1">
+                          No screenshot yet. We take it from the listing&rsquo;s own URL.
+                        </p>
+                        <button
+                          onClick={() => void captureShot(s.id, s.url || "")}
+                          disabled={shotBusy === s.id || !s.url}
+                          className="h-7 px-2.5 text-xs font-medium rounded-md bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50"
+                        >
+                          {shotBusy === s.id ? "Capturing\u2026" : "Capture now"}
+                        </button>
+                      </div>
+                    )}
+
+                    {(s.images?.length ?? 0) > 0 && (
+                      <div>
+                        <p className="font-medium text-zinc-700 mb-2">
+                          Screenshot
+                        </p>
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {s.images!.map((img) => (
+                            <li
+                              key={img.id}
+                              className="rounded-lg border border-zinc-200 overflow-hidden"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={img.url}
+                                alt={img.caption || "Listing screenshot"}
+                                className="w-full h-auto bg-zinc-50 block"
+                              />
+                              <div className="p-3">
+                                <div className="flex items-center gap-2 mb-1.5">
+                                  <span
+                                    className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full border ${
+                                      img.status === "approved"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : img.status === "declined"
+                                          ? "bg-red-50 text-red-700 border-red-200"
+                                          : "bg-amber-50 text-amber-700 border-amber-200"
+                                    }`}
+                                  >
+                                    {img.status}
+                                  </span>
+                                  <span className="text-xs text-zinc-400 tabular-nums">
+                                    {img.width}&times;{img.height} &middot;{" "}
+                                    {(img.bytes / 1024).toFixed(0)} KB
+                                  </span>
+                                </div>
+                                {img.status === "pending" && (
+                                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mb-2">
+                                    This did not look like the site - often a bot check or
+                                    cookie wall. It stays off the listing until you say otherwise.
+                                  </p>
+                                )}
+                                {img.caption && (
+                                  <p className="text-xs text-zinc-600 mb-2">{img.caption}</p>
+                                )}
+                                <div className="flex items-center gap-2">
+                                  {img.status === "pending" && (
+                                    <button
+                                      onClick={() => void imageAct(img.id, "approve")}
+                                      disabled={imgBusy === img.id}
+                                      className="h-7 px-2.5 text-xs font-medium rounded-md bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                                    >
+                                      Looks right
+                                    </button>
+                                  )}
+                                  <button
+                                    onClick={() => void captureShot(s.id, s.url || "")}
+                                    disabled={shotBusy === s.id || !s.url}
+                                    className="h-7 px-2.5 text-xs font-medium rounded-md bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50"
+                                  >
+                                    {shotBusy === s.id ? "Capturing\u2026" : "Retake"}
+                                  </button>
+                                  <button
+                                    onClick={() => void imageAct(img.id, "delete")}
+                                    disabled={imgBusy === img.id}
+                                    className="h-7 px-2 text-xs rounded-md border border-zinc-300 text-zinc-500 hover:text-red-600 hover:border-red-300 disabled:opacity-50 ml-auto"
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
                     {/* Where it actually landed. Knowing a tool was approved is
                         not the same as being able to open the page it produced,
                         and the slug alone is not a link. */}
@@ -699,6 +1180,28 @@ export default function AdminPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {pageCount > 1 && (
+        <div className="flex items-center justify-between gap-3 mt-4">
+          <button
+            onClick={() => setPage((n) => Math.max(0, n - 1))}
+            disabled={pageSafe === 0}
+            className="h-8 px-3 text-sm rounded-md border border-zinc-300 bg-white hover:border-zinc-400 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <span className="text-xs text-zinc-500 tabular-nums">
+            Page {pageSafe + 1} of {pageCount}
+          </span>
+          <button
+            onClick={() => setPage((n) => Math.min(pageCount - 1, n + 1))}
+            disabled={pageSafe >= pageCount - 1}
+            className="h-8 px-3 text-sm rounded-md border border-zinc-300 bg-white hover:border-zinc-400 disabled:opacity-40"
+          >
+            Next
+          </button>
         </div>
       )}
       </>

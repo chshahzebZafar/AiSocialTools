@@ -63,3 +63,6 @@ aisocialtools.co-audit/
 *-firebase-adminsdk-*.json
 client_secret*.json
 *.base64.txt
+
+# Design mockups — review artefacts, not part of the build
+/mockups/

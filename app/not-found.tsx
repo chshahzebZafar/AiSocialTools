@@ -38,7 +38,7 @@ export const metadata = {
 
 export default function NotFound() {
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden bg-slate-50 dark:bg-slate-950">
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-zinc-50 dark:bg-zinc-950">
       {/* Subtle dotted grid backdrop */}
       <div
         aria-hidden="true"
@@ -62,20 +62,20 @@ export default function NotFound() {
 
       <div className="relative mx-auto flex min-h-screen max-w-5xl flex-col items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
         {/* Small badge */}
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/70 px-3 py-1 text-xs font-medium text-slate-600 shadow-sm backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300">
+        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-white/70 px-3 py-1 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur dark:border-zinc-700/80 dark:bg-zinc-900/70 dark:text-zinc-300">
           <Zap className="h-3 w-3 text-amber-500" />
           Error 404
         </div>
 
         {/* Headline */}
-        <h1 className="mx-auto max-w-2xl text-center text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
+        <h1 className="mx-auto max-w-2xl text-center text-4xl font-semibold tracking-tight text-zinc-900 sm:text-5xl lg:text-6xl dark:text-white">
           This page{" "}
-          <span className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-indigo-500 via-indigo-500 to-pink-500 bg-clip-text text-transparent">
             took a wrong turn
           </span>
         </h1>
 
-        <p className="mx-auto mt-4 max-w-xl text-center text-base text-slate-600 sm:text-lg dark:text-slate-400">
+        <p className="mx-auto mt-4 max-w-xl text-center text-base text-zinc-600 sm:text-lg dark:text-zinc-400">
           We couldn&rsquo;t find what you were looking for. The link may have moved, or the URL has a typo — but 40+ free social media tools are still here.
         </p>
 
@@ -84,7 +84,7 @@ export default function NotFound() {
           {/* Primary — gradient pill with shine */}
           <Link
             href="/"
-            className="btn-primary group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-[0_10px_30px_-8px_rgba(79,70,229,0.6)] ring-1 ring-white/10 transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-10px_rgba(79,70,229,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950"
+            className="btn-primary group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-[0_10px_30px_-8px_rgba(79,70,229,0.6)] ring-1 ring-white/10 transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-10px_rgba(79,70,229,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-50 dark:focus-visible:ring-offset-zinc-950"
           >
             <span className="btn-shine" aria-hidden="true" />
             <Home className="relative h-4 w-4" />
@@ -94,8 +94,8 @@ export default function NotFound() {
 
           {/* Secondary — solid white, clear border, no pattern bleed */}
           <Link
-            href="/tools"
-            className="group inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-900 shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+            href="/ai-directory"
+            className="group inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-900 shadow-sm transition-all hover:-translate-y-0.5 hover:border-zinc-400 hover:bg-zinc-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:focus-visible:ring-zinc-600 dark:focus-visible:ring-offset-zinc-950"
           >
             <LayoutGrid className="h-4 w-4" />
             Browse all tools
@@ -107,7 +107,7 @@ export default function NotFound() {
         <section aria-labelledby="popular-heading" className="mt-20 w-full">
           <h2
             id="popular-heading"
-            className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-500"
+            className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-500"
           >
             Or try one of these
           </h2>
@@ -120,12 +120,12 @@ export default function NotFound() {
                   key={t.name}
                   href={t.href}
                   style={{ animationDelay: `${i * 60}ms` }}
-                  className={`card-pop group relative flex flex-col items-start gap-2.5 overflow-hidden rounded-2xl border border-slate-200 bg-white/80 p-4 ring-1 ring-transparent backdrop-blur transition-all hover:-translate-y-0.5 hover:border-transparent hover:shadow-xl hover:shadow-slate-900/5 ${tint.ring} hover:ring-4 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:shadow-black/40`}
+                  className={`card-pop group relative flex flex-col items-start gap-2.5 overflow-hidden rounded-2xl border border-zinc-200 bg-white/80 p-4 ring-1 ring-transparent backdrop-blur transition-all hover:-translate-y-0.5 hover:border-transparent hover:shadow-xl hover:shadow-zinc-900/5 ${tint.ring} hover:ring-4 dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:shadow-black/40`}
                 >
                   <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${tint.bg} transition-transform group-hover:scale-110`}>
                     <Icon className={`h-4 w-4 ${tint.text}`} />
                   </div>
-                  <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">
+                  <p className="text-sm font-semibold leading-snug text-zinc-900 dark:text-white">
                     {t.name}
                   </p>
                   <ArrowRight className={`ml-auto mt-auto h-3.5 w-3.5 ${tint.text} translate-x-0 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100`} />

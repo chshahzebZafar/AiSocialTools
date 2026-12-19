@@ -13,13 +13,13 @@ const faqAnswersJSX: Record<number, React.ReactNode> = {
   0: (
     <>
       Yes. Every tool is free with no hidden tier. There are no paid features, no usage caps, no upgrade prompt at the end of any workflow.{" "}
-      <Link href="/tools" className="text-indigo-600 dark:text-indigo-400 hover:underline">Browse all 70+ tools →</Link>
+      <Link href="/ai-directory" className="text-indigo-600 dark:text-indigo-400 hover:underline">Browse the directory</Link>
     </>
   ),
   4: (
     <>
       Roughly one new tool per month, mostly driven by user requests. Existing tools also get fixes and small upgrades regularly.{" "}
-      <Link href="/tools" className="text-indigo-600 dark:text-indigo-400 hover:underline">See all available tools →</Link>
+      <Link href="/ai-directory" className="text-indigo-600 dark:text-indigo-400 hover:underline">See the whole directory</Link>
     </>
   ),
   6: (
@@ -32,7 +32,7 @@ const faqAnswersJSX: Record<number, React.ReactNode> = {
   8: (
     <>
       Depends on the tool. Most image tools support PNG and JPG, some support WebP, SVG, or PDF.{" "}
-      <Link href="/tools" className="text-indigo-600 dark:text-indigo-400 hover:underline">Each tool&apos;s page</Link>{" "}
+      <Link href="/ai-directory" className="text-indigo-600 dark:text-indigo-400 hover:underline">Each tool&apos;s page</Link>{" "}
       lists what it produces.
     </>
   ),
@@ -130,15 +130,12 @@ export default function FAQPage() {
       <main className="flex-1">
         {/* Hero */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <Breadcrumbs embedded schema={false} />
-            <Badge variant="neutral" className="mb-4">
-              FAQ
-            </Badge>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-4">
               Frequently asked questions.
             </h1>
-            <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-[68ch]">
               Quick answers to the questions that come up most. If yours isn&apos;t here,
               email is faster than searching.
             </p>
@@ -147,7 +144,7 @@ export default function FAQPage() {
 
         {/* FAQ list */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="border border-zinc-200 dark:border-zinc-800 rounded-lg divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden">
               {faqs.map((faq, index) => {
                 const isOpen = openIndex === index;
@@ -183,7 +180,7 @@ export default function FAQPage() {
 
         {/* Still have questions */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-8 text-center">
               <h2 className="text-xl sm:text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-3">
                 Still have a question?
