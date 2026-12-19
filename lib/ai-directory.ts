@@ -83,10 +83,12 @@ export interface AIDirectoryTool {
   founder?: string;
   /** logo URL — fallback to first letter of name */
   logoUrl?: string;
+  /** Owner-supplied demo video. Embedded when we recognise the host. */
+  videoUrl?: string;
   /**
    * The submissions row this came from, for user-submitted entries only.
-   * Curated entries in this file have no row and so no screenshots: the
-   * gallery is something a featured placement buys, and nobody bought these.
+   * Screenshots are keyed by it; a curated entry has none, so its screenshot
+   * is keyed by slug instead.
    */
   submissionId?: string;
   /** for community submissions — name of submitter */

@@ -31,6 +31,8 @@ export interface StoredRow {
   features: string;
   twitter: string;
   founder: string;
+  /** Owner-supplied video URL. Embedded on the listing when we know the host. */
+  videoUrl: string;
   submitterName: string;
   submitterEmail: string;
   submitterRole: string;
@@ -77,6 +79,7 @@ function rowFromSupabase(
     features: str(r.features),
     twitter: str(r.twitter),
     founder: str(r.founder),
+    videoUrl: str(r.video_url),
     submitterName: str(r.submitter_name),
     submitterEmail: str(r.submitter_email),
     submitterRole: str(r.submitter_role),
@@ -328,6 +331,7 @@ export interface SubmissionPatch {
   features?: string;
   twitter?: string;
   founder?: string;
+  videoUrl?: string;
   lastEditedAt?: string;
 
   /* --- moderation and billing: service role only --- */
@@ -363,6 +367,7 @@ export async function updateSubmission(id: string, patch: SubmissionPatch): Prom
   if (patch.features !== undefined) row.features = patch.features;
   if (patch.twitter !== undefined) row.twitter = patch.twitter;
   if (patch.founder !== undefined) row.founder = patch.founder;
+  if (patch.videoUrl !== undefined) row.video_url = patch.videoUrl;
   if (patch.lastEditedAt !== undefined) row.last_edited_at = patch.lastEditedAt;
   if (patch.status !== undefined) row.status = patch.status;
   if (patch.slug !== undefined) row.slug = patch.slug;
@@ -468,6 +473,7 @@ export async function createSubmission(
     features: f("features"),
     twitter: f("twitter"),
     founder: f("founder"),
+    video_url: f("videoUrl"),
     submitter_name: f("submitterName"),
     submitter_email: f("submitterEmail"),
     submitter_role: f("submitterRole"),

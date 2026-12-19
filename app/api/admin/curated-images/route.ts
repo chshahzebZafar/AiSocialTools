@@ -9,7 +9,7 @@ import {
   curatedImages,
   insertImage,
   setImageStatus,
-  MAX_IMAGES_FEATURED,
+  MAX_IMAGES_PER_LISTING,
 } from "@/lib/listing-images";
 import { getDirectoryToolBySlug } from "@/lib/ai-directory";
 
@@ -53,7 +53,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     ok: true,
     images: await curatedImages(slug),
-    limit: MAX_IMAGES_FEATURED,
+    limit: MAX_IMAGES_PER_LISTING,
   });
 }
 
@@ -85,9 +85,9 @@ export async function POST(req: Request) {
 
   const existing = await curatedImages(slug);
   const live = existing.filter((i) => i.status !== "declined");
-  if (live.length >= MAX_IMAGES_FEATURED) {
+  if (live.length >= MAX_IMAGES_PER_LISTING) {
     return NextResponse.json(
-      { error: `This listing already holds ${MAX_IMAGES_FEATURED} images.` },
+      { error: `This listing already holds ${MAX_IMAGES_PER_LISTING} images.` },
       { status: 409 }
     );
   }

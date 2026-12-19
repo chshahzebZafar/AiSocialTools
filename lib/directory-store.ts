@@ -31,6 +31,7 @@ type PublishedRow = {
   features: string | null;
   founder: string | null;
   twitter: string | null;
+  video_url: string | null;
   submitted_at: string | null;
   sponsored: boolean | null;
 };
@@ -51,6 +52,7 @@ function rowToTool(r: PublishedRow): AIDirectoryTool {
     category: (r.category ?? "") as AICategory,
     pricing: (r.pricing ?? "") as AIPricing,
     pricingDetails: r.pricing_details ?? undefined,
+    videoUrl: r.video_url ?? undefined,
     // Stored as one newline-separated string, same as the Firestore shape.
     features: (r.features ?? "")
       .split("\n")

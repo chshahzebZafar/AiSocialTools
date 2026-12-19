@@ -16,8 +16,8 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Calendar, Check, Exter
 import type { Metadata } from "next";
 import { getPublishedToolBySlug } from "@/lib/directory-store";
 import { approvedImages, approvedImagesForSlug } from "@/lib/listing-images";
+import { VideoEmbed } from "@/components/VideoEmbed";
 import { outboundRel } from "@/lib/outbound-rel";
-import { ListingGallery } from "@/components/ListingGallery";
 
 // Approved submissions are published from Firestore without a deploy, so this
 // route must also serve slugs that did not exist at build time. Those render on
@@ -126,9 +126,14 @@ export default async function AIDirectoryDetailPage({
   //
   // Both return [] rather than throwing when the store is unreachable: a
   // gallery failing should never take the page down with it.
-  const screenshots = tool.submissionId
+  // One screenshot per listing, captured from the site itself. The owner
+  // upload that used to fill a gallery is gone: people sent logos and banners
+  // rather than the interface, which is the one thing the description cannot
+  // give you.
+  const shots = tool.submissionId
     ? await approvedImages(tool.submissionId)
     : await approvedImagesForSlug(slug);
+  const shot = shots[0] ?? null;
 
   const alternatives = (tool.alternatives || [])
     .map((altSlug) => getDirectoryToolBySlug(altSlug))
@@ -358,11 +363,10 @@ export default async function AIDirectoryDetailPage({
                   </div>
                 )}
 
-                {/* Screenshots sit above the vendor's own description for
-                    the same reason our review does: someone deciding between
-                    two tools gets more from seeing the interface than from
-                    reading what its makers say about it. */}
-                <ListingGallery images={screenshots} toolName={tool.name} />
+                {/* The screenshot moved to the sidebar, where it sits beside
+                    the Visit button rather than below the fold. What stays
+                    here is the owner's own video, which is worth the width. */}
+                <VideoEmbed url={tool.videoUrl} toolName={tool.name} />
 
                 {/* About */}
                 <div>
@@ -454,6 +458,29 @@ export default async function AIDirectoryDetailPage({
               {/* Sidebar — hairline border, rounded-lg, restrained */}
               <aside className="lg:col-span-1">
                 <div className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-6 lg:sticky lg:top-24">
+                  {/* The product itself, first. Someone choosing between two
+                      tools learns more from one look at the interface than
+                      from any amount of copy, so it goes where the eye lands
+                      and where the Visit button already is. */}
+                  {shot && (
+                    <a
+                      href={tool.url}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="block mb-5 rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={shot.url}
+                        alt={`${tool.name} screenshot`}
+                        width={shot.width}
+                        height={shot.height}
+                        loading="lazy"
+                        className="w-full h-auto block"
+                      />
+                    </a>
+                  )}
+
                   <h3 className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-500 font-semibold mb-4">
                     Quick facts
                   </h3>

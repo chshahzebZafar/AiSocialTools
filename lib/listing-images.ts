@@ -12,22 +12,12 @@ import { supabaseAdmin } from "@/lib/supabase";
 export const BUCKET = "listing-images";
 
 /**
- * Upload slots, by tier.
- *
- * A free listing gets one so that every listing can show something; a featured
- * one gets four, which is most of what the $5 is for. Counted from the
- * database rather than from what the client claims to already have.
+ * One per listing. The tiered slots - one free, four featured - went with the
+ * owner uploader: a listing now carries a single screenshot taken from its
+ * own site, and the page shows exactly one. A second would be a file nobody
+ * ever sees.
  */
-export const MAX_IMAGES_FREE = 1;
-export const MAX_IMAGES_FEATURED = 4;
-
-/** Slots for a listing, given whether its placement is currently paid. */
-export function imageSlotsFor(featured: boolean): number {
-  return featured ? MAX_IMAGES_FEATURED : MAX_IMAGES_FREE;
-}
-
-/** The ceiling, for anything that needs one number (storage sizing, copy). */
-export const MAX_IMAGES_PER_LISTING = MAX_IMAGES_FEATURED;
+export const MAX_IMAGES_PER_LISTING = 1;
 
 export interface ListingImage {
   id: string;

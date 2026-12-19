@@ -141,6 +141,12 @@ export default function AdminPage() {
   const [loadingAll, setLoadingAll] = useState(false);
   const [imgBusy, setImgBusy] = useState<string | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [shotBusy, setShotBusy] = useState<string | null>(null);
+  const [backfill, setBackfill] = useState<{
+    missing: number;
+    running: boolean;
+    note: string;
+  }>({ missing: -1, running: false, note: "" });
 
   /**
    * Walks the whole table rather than taking the first page.
@@ -280,7 +286,94 @@ export default function AdminPage() {
     setBulkBusy(false);
   }
 
-  /** Approve, decline or delete one screenshot, from its listing's own card. */
+  /**
+   * Take (or retake) a listing's screenshot from its own URL.
+   *
+   * A retake replaces: a listing carries one screenshot, and a site that has
+   * been redesigned should not leave the old one behind.
+   */
+  async function captureShot(id: string, url: string) {
+    setShotBusy(id);
+    const res = await fetch("/api/admin/screenshots", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "one", id, url }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.image) {
+      setItems((prev) =>
+        prev.map((s) =>
+          s.id === id
+            ? {
+                ...s,
+                images: [
+                  {
+                    id: data.image.id,
+                    url: data.image.url,
+                    width: 0,
+                    height: 0,
+                    bytes: 0,
+                    caption: null,
+                    status: "approved" as const,
+                    uploadedAt: new Date().toISOString(),
+                  },
+                ],
+              }
+            : s
+        )
+      );
+    } else {
+      setLoadError(data.error || "Could not capture that site.");
+    }
+    setShotBusy(null);
+  }
+
+  /** How many approved listings still have no screenshot. */
+  const loadBackfillCount = useCallback(async () => {
+    const res = await fetch("/api/admin/screenshots", { cache: "no-store" });
+    if (!res.ok) return;
+    const d = await res.json().catch(() => ({}));
+    setBackfill((b) => ({ ...b, missing: Number(d.missing) || 0 }));
+  }, []);
+
+  useEffect(() => {
+    if (authed) void loadBackfillCount();
+  }, [authed, loadBackfillCount]);
+
+  /**
+   * Work through the listings with no screenshot, a few at a time.
+   *
+   * The capture services are free and we would rather take a while over the
+   * backlog than be blocked partway through it, so each round is small and
+   * the server spaces the captures inside it.
+   */
+  async function runBackfill() {
+    setBackfill((b) => ({ ...b, running: true, note: "Capturing…" }));
+    let done = 0;
+    for (;;) {
+      const res = await fetch("/api/admin/screenshots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "backfill" }),
+      });
+      if (!res.ok) {
+        setBackfill((b) => ({ ...b, running: false, note: "That round failed." }));
+        return;
+      }
+      const d = await res.json().catch(() => ({}));
+      done += Number(d.captured) || 0;
+      setBackfill({
+        missing: Number(d.remaining) || 0,
+        running: true,
+        note: `${done} captured\u2026 ${d.remaining} to go`,
+      });
+      if (!d.remaining || (!d.captured && !d.failed)) break;
+    }
+    setBackfill((b) => ({ ...b, running: false, note: `Done. ${done} captured.` }));
+    await load();
+  }
+
+  /** Delete one screenshot. */
   async function imageAct(imageId: string, action: "approve" | "decline" | "delete") {
     if (action === "delete" && !window.confirm("Delete this image permanently?")) return;
     setImgBusy(imageId);
@@ -613,6 +706,27 @@ export default function AdminPage() {
         />
       </div>
 
+      {/* Screenshots are taken from each listing's own site. This is the
+          backlog of approved listings that have not had one yet. */}
+      {backfill.missing > 0 && (
+        <div className="flex flex-wrap items-center gap-3 mb-3 p-3 rounded-lg border border-amber-200 bg-amber-50 text-sm">
+          <span className="text-amber-900">
+            <strong className="tabular-nums">{backfill.missing}</strong> approved
+            {backfill.missing === 1 ? " listing has" : " listings have"} no screenshot.
+          </span>
+          <button
+            onClick={() => void runBackfill()}
+            disabled={backfill.running}
+            className="h-7 px-2.5 text-xs font-medium rounded-md bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50"
+          >
+            {backfill.running ? "Capturing\u2026" : "Capture them"}
+          </button>
+          {backfill.note && (
+            <span className="text-xs text-amber-800 tabular-nums">{backfill.note}</span>
+          )}
+        </div>
+      )}
+
       {/* Sort, selection and how much of the list you are looking at. */}
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <span className="text-xs uppercase tracking-wider text-zinc-400">Sort</span>
@@ -722,9 +836,7 @@ export default function AdminPage() {
                           : "bg-zinc-50 text-zinc-500 border-zinc-200"
                       }`}
                     >
-                      {s.images!.some((i) => i.status === "pending")
-                        ? `${s.images!.filter((i) => i.status === "pending").length} to review`
-                        : `${s.images!.length} image${s.images!.length === 1 ? "" : "s"}`}
+                      {s.images!.some((i) => i.status === "pending") ? "pending" : "shot"}
                     </span>
                   )}
                   <span className="text-xs text-zinc-400 whitespace-nowrap">
@@ -739,10 +851,25 @@ export default function AdminPage() {
                         own. Judging a tool and judging the picture it sent are
                         the same decision, and splitting them across two tabs
                         meant doing the same triage twice. */}
+                    {(s.images?.length ?? 0) === 0 && (
+                      <div className="rounded-md border border-dashed border-zinc-300 p-3 flex items-center gap-3">
+                        <p className="text-zinc-500 text-xs flex-1">
+                          No screenshot yet. We take it from the listing&rsquo;s own URL.
+                        </p>
+                        <button
+                          onClick={() => void captureShot(s.id, s.url || "")}
+                          disabled={shotBusy === s.id || !s.url}
+                          className="h-7 px-2.5 text-xs font-medium rounded-md bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50"
+                        >
+                          {shotBusy === s.id ? "Capturing\u2026" : "Capture now"}
+                        </button>
+                      </div>
+                    )}
+
                     {(s.images?.length ?? 0) > 0 && (
                       <div>
                         <p className="font-medium text-zinc-700 mb-2">
-                          Screenshots ({s.images!.length})
+                          Screenshot
                         </p>
                         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {s.images!.map((img) => (
@@ -778,24 +905,13 @@ export default function AdminPage() {
                                   <p className="text-xs text-zinc-600 mb-2">{img.caption}</p>
                                 )}
                                 <div className="flex items-center gap-2">
-                                  {img.status !== "approved" && (
-                                    <button
-                                      onClick={() => void imageAct(img.id, "approve")}
-                                      disabled={imgBusy === img.id}
-                                      className="h-7 px-2.5 text-xs font-medium rounded-md bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50"
-                                    >
-                                      Approve
-                                    </button>
-                                  )}
-                                  {img.status !== "declined" && (
-                                    <button
-                                      onClick={() => void imageAct(img.id, "decline")}
-                                      disabled={imgBusy === img.id}
-                                      className="h-7 px-2.5 text-xs font-medium rounded-md border border-zinc-300 text-zinc-700 hover:border-zinc-400 disabled:opacity-50"
-                                    >
-                                      Decline
-                                    </button>
-                                  )}
+                                  <button
+                                    onClick={() => void captureShot(s.id, s.url || "")}
+                                    disabled={shotBusy === s.id || !s.url}
+                                    className="h-7 px-2.5 text-xs font-medium rounded-md bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50"
+                                  >
+                                    {shotBusy === s.id ? "Capturing\u2026" : "Retake"}
+                                  </button>
                                   <button
                                     onClick={() => void imageAct(img.id, "delete")}
                                     disabled={imgBusy === img.id}
