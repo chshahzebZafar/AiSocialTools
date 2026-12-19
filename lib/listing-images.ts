@@ -119,6 +119,37 @@ export async function approvedImagesForSlug(slug: string): Promise<ListingImage[
 }
 
 /** Approved curated galleries for several slugs at once, keyed by slug. */
+/**
+ * Every image for these slugs, whatever its status.
+ *
+ * Distinct from approvedImagesForSlugs on purpose. A public page asks "what may
+ * I show", so it wants approved only. The capture backfill asks a different
+ * question - "has anyone looked at this listing yet" - and a capture that was
+ * held or declined has been looked at. Answering that one with the approved-only
+ * list is what made the backfill re-capture every Cloudflare block page on every
+ * run, hold it again, and grow the queue without ever making progress.
+ */
+export async function anyImagesForSlugs(
+  slugs: string[]
+): Promise<Record<string, ListingImage[]>> {
+  const out: Record<string, ListingImage[]> = {};
+  const db = supabaseAdmin();
+  if (!db || slugs.length === 0) return out;
+  const CHUNK = 100;
+  for (let i = 0; i < slugs.length; i += CHUNK) {
+    const { data, error } = await db
+      .from("listing_images")
+      .select("*")
+      .in("slug", slugs.slice(i, i + CHUNK))
+      .order("position", { ascending: true });
+    if (error || !data) continue;
+    for (const r of data as Row[]) {
+      if (r.slug) (out[r.slug] ??= []).push(toImage(r));
+    }
+  }
+  return out;
+}
+
 export async function approvedImagesForSlugs(
   slugs: string[]
 ): Promise<Record<string, ListingImage[]>> {

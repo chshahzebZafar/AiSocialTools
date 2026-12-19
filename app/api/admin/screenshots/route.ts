@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, verifySessionToken } from "@/lib/admin-auth";
 import { listSubmissions } from "@/lib/submission-store";
-import { imagesForSubmissions, approvedImagesForSlugs, pendingImages } from "@/lib/listing-images";
+import { imagesForSubmissions, anyImagesForSlugs, pendingImages } from "@/lib/listing-images";
 import { aiDirectoryTools } from "@/lib/ai-directory";
 import { captureListingShot, clearListingShots } from "@/lib/screenshot-capture";
 
@@ -40,7 +40,7 @@ async function missingTargets(): Promise<Target[]> {
   const haveShot = await imagesForSubmissions(approved.map((s) => String(s.id)));
 
   const curated = aiDirectoryTools.filter((t) => t.approved !== false && t.url && !t.submissionId);
-  const haveSlugShot = await approvedImagesForSlugs(curated.map((t) => t.slug));
+  const haveSlugShot = await anyImagesForSlugs(curated.map((t) => t.slug));
 
   return [
     ...curated
