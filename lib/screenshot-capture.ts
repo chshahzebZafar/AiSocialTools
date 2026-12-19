@@ -42,7 +42,15 @@ const PROVIDERS: Provider[] = [
 ];
 
 export type CaptureResult =
-  | { ok: true; url: string; imageId: string; provider: string }
+  | {
+      ok: true;
+      url: string;
+      imageId: string;
+      provider: string;
+      /** True when the capture was stored as pending rather than published. */
+      held: boolean;
+      heldReason: string | null;
+    }
   | { ok: false; reason: string };
 
 /** Only ever point a capture service at a public http(s) address. */
@@ -86,6 +94,85 @@ async function fetchShot(provider: Provider, target: string): Promise<Buffer | n
     return null;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/**
+ * Does this capture look like a bot check rather than the site?
+ *
+ * Cloudflare and friends serve a real page with HTTP 200, so the fetch
+ * succeeds and the image decodes: measured against nine live sites, four of
+ * them - ChatGPT, Claude, Perplexity, Leonardo - came back as "Performing
+ * security verification" and nothing downstream could tell.
+ *
+ * The signal that separates them is where the content sits, not how much of
+ * it there is. An interstitial is a small centred box in a field of white, so
+ * almost every row of the image is empty. A real page spreads content down the
+ * viewport even when it is sparse. Measured on those nine: the four block
+ * pages covered 0.118-0.221 of rows, while the flattest genuine page (DALL-E,
+ * a white article page) covered 0.382. The threshold sits in that gap.
+ *
+ * Judging by flatness alone would not work - that same DALL-E page is 0.921
+ * dominant with 13 distinct colours, flatter than two of the block pages.
+ * Dominance is kept only as a backstop for a near-blank capture.
+ *
+ * Being wrong in the cautious direction costs one glance in the admin; being
+ * wrong the other way puts a Cloudflare screenshot on a public listing. So a
+ * capture we cannot measure counts as suspect.
+ */
+const MIN_INK_ROWS = 0.3;
+const MAX_DOMINANT = 0.97;
+
+export async function assessCapture(
+  webp: Buffer
+): Promise<{ suspect: boolean; reason: string | null }> {
+  try {
+    const sharp = (await import("sharp")).default;
+    const W = 120, H = 68;
+    const { data } = await sharp(webp)
+      .resize(W, H, { fit: "fill" })
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+
+    // Quantise to 16 levels a channel so anti-aliasing and JPEG-ish noise do
+    // not read as separate colours.
+    const bucket = (i: number) =>
+      ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);
+
+    const counts = new Map<number, number>();
+    for (let i = 0; i < data.length; i += 3) {
+      const k = bucket(i);
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    let background = 0, top = 0;
+    for (const [k, v] of counts) if (v > top) { top = v; background = k; }
+
+    let inkRows = 0;
+    for (let y = 0; y < H; y++) {
+      let ink = 0;
+      for (let x = 0; x < W; x++) if (bucket((y * W + x) * 3) !== background) ink++;
+      if (ink > W * 0.02) inkRows++;
+    }
+
+    const rows = inkRows / H;
+    const dominant = top / (W * H);
+
+    if (rows < MIN_INK_ROWS) {
+      return {
+        suspect: true,
+        reason: `Content fills only ${Math.round(rows * 100)}% of the page height - this is usually a bot check or a cookie wall rather than the site.`,
+      };
+    }
+    if (dominant > MAX_DOMINANT) {
+      return {
+        suspect: true,
+        reason: `${Math.round(dominant * 100)}% of the image is a single flat colour - the page looks blank.`,
+      };
+    }
+    return { suspect: false, reason: null };
+  } catch {
+    return { suspect: true, reason: "The capture could not be measured, so it is held for review." };
   }
 }
 
@@ -148,10 +235,20 @@ export async function captureListingShot(opts: {
     return { ok: false, reason: "Could not record the capture." };
   }
 
-  // Nothing to moderate: we chose the URL and the site drew the picture.
-  await setImageStatus(row.id, "approved");
+  // We chose the URL and the site drew the picture, so most captures need no
+  // moderation. The exception is the ones that are not the site at all.
+  // The row inserts as 'pending', so holding one back means leaving it alone.
+  const verdict = await assessCapture(processed.image.data);
+  if (!verdict.suspect) await setImageStatus(row.id, "approved");
 
-  return { ok: true, url: row.url, imageId: row.id, provider: used };
+  return {
+    ok: true,
+    url: row.url,
+    imageId: row.id,
+    provider: used,
+    held: verdict.suspect,
+    heldReason: verdict.reason,
+  };
 }
 
 /**

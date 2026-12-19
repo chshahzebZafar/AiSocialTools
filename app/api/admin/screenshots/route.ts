@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, verifySessionToken } from "@/lib/admin-auth";
 import { listSubmissions } from "@/lib/submission-store";
-import { imagesForSubmissions, approvedImagesForSlugs } from "@/lib/listing-images";
+import { imagesForSubmissions, approvedImagesForSlugs, pendingImages } from "@/lib/listing-images";
 import { aiDirectoryTools } from "@/lib/ai-directory";
 import { captureListingShot, clearListingShots } from "@/lib/screenshot-capture";
 
@@ -86,14 +86,29 @@ export async function POST(req: Request) {
     await clearListingShots({ submissionId: id });
     const result = await captureListingShot({ targetUrl: url, submissionId: id });
     if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 422 });
-    return NextResponse.json({ ok: true, image: { id: result.imageId, url: result.url } });
+    return NextResponse.json({
+      ok: true,
+      image: {
+        id: result.imageId,
+        url: result.url,
+        status: result.held ? "pending" : "approved",
+      },
+      held: result.held,
+      heldReason: result.heldReason,
+    });
   }
 
   // ── Fill in whatever has none ───────────────────────────────────────────
   if (mode === "backfill") {
     const missing = await missingTargets();
     const slice = missing.slice(0, BATCH);
-    const results: Array<{ key: string; name: string; ok: boolean; reason?: string }> = [];
+    const results: Array<{
+      key: string;
+      name: string;
+      ok: boolean;
+      held?: boolean;
+      reason?: string;
+    }> = [];
 
     for (const [i, t] of slice.entries()) {
       if (i > 0) await sleep(SPACING_MS);
@@ -106,13 +121,16 @@ export async function POST(req: Request) {
         key: t.key,
         name: t.name,
         ok: r.ok,
-        reason: r.ok ? undefined : r.reason,
+        held: r.ok ? r.held : undefined,
+        reason: r.ok ? r.heldReason ?? undefined : r.reason,
       });
     }
 
     return NextResponse.json({
       ok: true,
-      captured: results.filter((r) => r.ok).length,
+      // Captured and published vs captured but held back for a look.
+      captured: results.filter((r) => r.ok && !r.held).length,
+      held: results.filter((r) => r.ok && r.held).length,
       failed: results.filter((r) => !r.ok).length,
       // What is left after this batch, so the caller knows to come back.
       remaining: Math.max(0, missing.length - slice.length),
@@ -128,6 +146,11 @@ export async function GET() {
   const denied = await requireAdmin();
   if (denied) return denied;
 
-  const missing = await missingTargets();
-  return NextResponse.json({ ok: true, missing: missing.length });
+  const [missing, pending] = await Promise.all([missingTargets(), pendingImages(500)]);
+  return NextResponse.json({
+    ok: true,
+    missing: missing.length,
+    // Captures that did not look like the site and are waiting on a human.
+    held: pending.length,
+  });
 }

@@ -314,7 +314,7 @@ export default function AdminPage() {
                     height: 0,
                     bytes: 0,
                     caption: null,
-                    status: "approved" as const,
+                    status: (data.image.status || "approved") as "approved" | "pending",
                     uploadedAt: new Date().toISOString(),
                   },
                 ],
@@ -322,6 +322,13 @@ export default function AdminPage() {
             : s
         )
       );
+      if (data.held) {
+        setLoadError(
+          `Captured, but held for review: ${data.heldReason || "it did not look like the site."}`
+        );
+      } else {
+        setLoadError("");
+      }
     } else {
       setLoadError(data.error || "Could not capture that site.");
     }
@@ -350,6 +357,7 @@ export default function AdminPage() {
   async function runBackfill() {
     setBackfill((b) => ({ ...b, running: true, note: "Capturing…" }));
     let done = 0;
+    let heldTotal = 0;
     for (;;) {
       const res = await fetch("/api/admin/screenshots", {
         method: "POST",
@@ -362,14 +370,21 @@ export default function AdminPage() {
       }
       const d = await res.json().catch(() => ({}));
       done += Number(d.captured) || 0;
+      heldTotal += Number(d.held) || 0;
       setBackfill({
         missing: Number(d.remaining) || 0,
         running: true,
-        note: `${done} captured\u2026 ${d.remaining} to go`,
+        note: `${done} published, ${heldTotal} held for review, ${d.remaining} to go`,
       });
       if (!d.remaining || (!d.captured && !d.failed)) break;
     }
-    setBackfill((b) => ({ ...b, running: false, note: `Done. ${done} captured.` }));
+    setBackfill((b) => ({
+      ...b,
+      running: false,
+      note: heldTotal
+        ? `Done. ${done} published, ${heldTotal} held for you to check below.`
+        : `Done. ${done} published.`,
+    }));
     await load();
   }
 
@@ -901,10 +916,25 @@ export default function AdminPage() {
                                     {(img.bytes / 1024).toFixed(0)} KB
                                   </span>
                                 </div>
+                                {img.status === "pending" && (
+                                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mb-2">
+                                    This did not look like the site - often a bot check or
+                                    cookie wall. It stays off the listing until you say otherwise.
+                                  </p>
+                                )}
                                 {img.caption && (
                                   <p className="text-xs text-zinc-600 mb-2">{img.caption}</p>
                                 )}
                                 <div className="flex items-center gap-2">
+                                  {img.status === "pending" && (
+                                    <button
+                                      onClick={() => void imageAct(img.id, "approve")}
+                                      disabled={imgBusy === img.id}
+                                      className="h-7 px-2.5 text-xs font-medium rounded-md bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                                    >
+                                      Looks right
+                                    </button>
+                                  )}
                                   <button
                                     onClick={() => void captureShot(s.id, s.url || "")}
                                     disabled={shotBusy === s.id || !s.url}
