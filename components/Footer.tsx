@@ -75,7 +75,7 @@ export default function Footer() {
 
   return (
     <footer className="bg-white dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
         {/* Brand — full width */}
         <div className="mb-16">
           <Link href="/" className="inline-flex items-center gap-2.5 mb-5">
@@ -152,7 +152,7 @@ export default function Footer() {
               ))}
               <li className="pt-1">
                 <Link
-                  href="/tools"
+                  href="/ai-directory"
                   className="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
                 >
                   View all categories →

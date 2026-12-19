@@ -267,7 +267,7 @@ export default function ListingPage() {
     <div className="flex flex-col min-h-screen bg-white dark:bg-zinc-950">
       <Header />
       <main className="flex-1">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           <Link
             href="/account"
             className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors mb-6"

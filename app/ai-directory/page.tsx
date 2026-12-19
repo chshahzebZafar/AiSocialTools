@@ -461,7 +461,7 @@ export default function AIDirectoryPage() {
         <section className="relative overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
           <div className="aurora" aria-hidden />
           <div className="absolute inset-0 bg-dot-grid-animated opacity-50" aria-hidden />
-          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 text-center">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 text-center">
             <Breadcrumbs center />
             <Badge variant="accent" className="mb-6 float-soft">
               <Sparkles className="w-3 h-3" />
@@ -498,7 +498,7 @@ export default function AIDirectoryPage() {
             exists; these answer a question ("what can I use for free") and give
             a reason for every pick, which is what gets linked to. */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="mb-6">
               <Badge variant="neutral" className="mb-3">Curated</Badge>
               <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight">
@@ -534,7 +534,7 @@ export default function AIDirectoryPage() {
             linkable. The filter buttons above are client-side only and produce
             no URL, which is why the category pages exist. */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="mb-6">
               <Badge variant="neutral" className="mb-3">Browse</Badge>
               <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight">
@@ -559,7 +559,7 @@ export default function AIDirectoryPage() {
         </section>
 
         <section id="all-tools" className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
               <div>
                 <Badge variant="neutral" className="mb-3">Directory</Badge>
@@ -766,7 +766,7 @@ export default function AIDirectoryPage() {
 
         {/* ── User Reviews — dual marquee ── */}
         <section className="border-b border-zinc-200 dark:border-zinc-800 overflow-hidden bg-gradient-to-b from-white to-zinc-50 dark:from-zinc-950 dark:to-zinc-900/60">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-4">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-4">
             <div className="text-center mb-10">
               <Badge variant="neutral" className="mb-3">Reviews</Badge>
               <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight">
@@ -846,7 +846,7 @@ export default function AIDirectoryPage() {
 
         {/* ── FAQ ── */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="mb-8">
               <Badge variant="neutral" className="mb-3">FAQ</Badge>
               <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight">
@@ -879,7 +879,7 @@ export default function AIDirectoryPage() {
 
         {/* ── Submit CTA ── */}
         <section className="bg-zinc-950 dark:bg-zinc-900">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center">
             <h2 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight mb-3">
               Built an AI tool? List it free.
             </h2>

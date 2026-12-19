@@ -204,7 +204,7 @@ export default async function AIDirectoryDetailPage({
         <section className="relative overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
           <div className="aurora" aria-hidden />
           <div className="absolute inset-0 bg-dot-grid-animated opacity-50" aria-hidden />
-          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <Breadcrumbs embedded schema={false} />
             <Link
               href="/ai-directory"
@@ -298,7 +298,7 @@ export default async function AIDirectoryDetailPage({
              BODY — description + features + pros/cons + sidebar
              ============================================================ */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-16">
               {/* Main column */}
               <div className="lg:col-span-2 space-y-12">
@@ -578,7 +578,7 @@ export default async function AIDirectoryDetailPage({
              ============================================================ */}
         {alternatives.length > 0 && (
           <section className="border-b border-zinc-200 dark:border-zinc-800">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
               <Badge variant="neutral" className="mb-4">
                 Alternatives
               </Badge>
@@ -635,7 +635,7 @@ export default async function AIDirectoryDetailPage({
              SUBMIT CTA — same dark block pattern as landing page
              ============================================================ */}
         <section className="bg-zinc-950 dark:bg-zinc-900 border-y border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-white tracking-tight mb-4 max-w-2xl mx-auto">
               Know a tool that should be here?
             </h2>

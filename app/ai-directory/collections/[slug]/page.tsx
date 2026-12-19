@@ -108,7 +108,7 @@ export default async function CollectionPage({
         <section className="relative overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
           <div className="aurora" aria-hidden />
           <div className="absolute inset-0 bg-dot-grid-animated opacity-50" aria-hidden />
-          <div className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <Breadcrumbs embedded />
             <Link
               href="/ai-directory"
@@ -139,7 +139,7 @@ export default async function CollectionPage({
 
         {/* How these were chosen - the credibility of the whole page rests here */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
             <h2 className="text-xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-5">
               How these were chosen
             </h2>
@@ -162,7 +162,7 @@ export default async function CollectionPage({
 
         {/* The list */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
             <ol className="space-y-8">
               {picks.map((p, i) => (
                 <li key={p.slug} className="flex gap-4 sm:gap-5">
@@ -242,7 +242,7 @@ export default async function CollectionPage({
 
         {/* Other collections - internal linking so these are reachable */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
             <h2 className="text-xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-5">
               More collections
             </h2>
@@ -266,7 +266,7 @@ export default async function CollectionPage({
         </section>
 
         <section>
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
             <h2 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-2">
               Think something is missing?
             </h2>
