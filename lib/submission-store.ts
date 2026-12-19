@@ -249,19 +249,57 @@ export function domainOf(url: string): string {
   }
 }
 
+/**
+ * One listing's identity: the domain plus the path that distinguishes it.
+ *
+ * Everything that varies without changing which page you land on is dropped -
+ * the www prefix, a trailing slash, the scheme, a ?ref= campaign tag, a #hash.
+ * So https://x.com, https://www.x.com/ and https://x.com/?ref=hn all reduce to
+ * the same thing, which is what the domain-only check got right.
+ *
+ * What it keeps is the path, because two products genuinely do live under one
+ * domain - web2labs.com/studio is not web2labs.com/hook-rater - and treating
+ * those as the same listing shut the second one out with no way through but
+ * email.
+ */
+export function urlIdentityOf(url: string): string {
+  const domain = domainOf(url);
+  if (!domain) return "";
+  try {
+    const path = new URL(url).pathname.replace(/\/+$/, "").toLowerCase();
+    return domain + path;
+  } catch {
+    return domain;
+  }
+}
+
 export type DuplicateHit = {
   where: "curated" | "submission";
   name: string;
   slug?: string;
   status?: string;
+  /**
+   * "exact" - the same page, already listed. Blocks.
+   * "domain" - a different page on a domain that already has a listing. Does
+   * not block: it is reported so a caller can mention the neighbour, not
+   * refuse the submission.
+   */
+  kind: "exact" | "domain";
 };
 
 /**
  * Is this tool already here?
  *
- * Matched on domain rather than the exact URL, because the same tool arrives
- * as https://x.com, https://www.x.com/ and https://x.com/?ref=something, and
- * all three are one listing.
+ * Matched on the normalised URL - domain plus path - because the same tool
+ * arrives as https://x.com, https://www.x.com/ and https://x.com/?ref=something,
+ * and all three are one listing.
+ *
+ * It used to match on the domain alone, which also collapsed two different
+ * products under one domain into "already listed". The only way past it was
+ * the "get in touch" line in the message, so every company with a second
+ * product had to email and wait for a human. A domain collision is now
+ * reported rather than enforced: it is a reason for the reviewer to look, not
+ * a reason to refuse the submission.
  *
  * A DECLINED submission never blocks: the decline email invites a resubmission
  * once the tool has changed, and refusing it would make that an empty promise.
@@ -287,16 +325,30 @@ export class DuplicateSubmissionError extends Error {
 export async function findDuplicate(url: string): Promise<DuplicateHit | null> {
   const domain = domainOf(url);
   if (!domain) return null;
+  const identity = urlIdentityOf(url);
+
+  // An exact match anywhere outranks a domain match anywhere, so both passes
+  // run before either answers. Returning the first domain neighbour found
+  // would hide the real duplicate sitting behind it and let it through.
+  let neighbour: DuplicateHit | null = null;
 
   // The curated file is the oldest half of the directory and still the part
   // most likely to be resubmitted.
-  const curated = aiDirectoryTools.find((t) => t.approved && domainOf(t.url) === domain);
-  if (curated) {
-    return { where: "curated", name: curated.name, slug: curated.slug, status: "approved" };
+  for (const t of aiDirectoryTools) {
+    if (!t.approved || domainOf(t.url) !== domain) continue;
+    const hit: DuplicateHit = {
+      where: "curated",
+      name: t.name,
+      slug: t.slug,
+      status: "approved",
+      kind: urlIdentityOf(t.url) === identity ? "exact" : "domain",
+    };
+    if (hit.kind === "exact") return hit;
+    neighbour ??= hit;
   }
 
   const db = supabaseAdmin();
-  if (!db) return null;
+  if (!db) return neighbour;
 
   const { data } = await db
     .from("submissions")
@@ -305,16 +357,20 @@ export async function findDuplicate(url: string): Promise<DuplicateHit | null> {
     .limit(1000);
 
   for (const row of data ?? []) {
-    if (domainOf(String(row.url ?? "")) === domain) {
-      return {
-        where: "submission",
-        name: String(row.name ?? ""),
-        slug: row.slug ? String(row.slug) : undefined,
-        status: String(row.status ?? ""),
-      };
-    }
+    const rowUrl = String(row.url ?? "");
+    if (domainOf(rowUrl) !== domain) continue;
+    const hit: DuplicateHit = {
+      where: "submission",
+      name: String(row.name ?? ""),
+      slug: row.slug ? String(row.slug) : undefined,
+      status: String(row.status ?? ""),
+      kind: urlIdentityOf(rowUrl) === identity ? "exact" : "domain",
+    };
+    if (hit.kind === "exact") return hit;
+    neighbour ??= hit;
   }
-  return null;
+
+  return neighbour;
 }
 
 /** Fields the admin may change. Notes are routed to their own table. */
@@ -437,9 +493,18 @@ export async function createSubmission(
    * give a better message; this is the backstop, not the user-facing check.
    */
   const url = typeof fields.url === "string" ? fields.url : "";
+  // Carried down to the insert: letting a second product on a known domain
+  // through is right, letting it through silently is not. Three listings on
+  // one domain is either a company with three tools or someone working out
+  // that the check stopped looking - and only a person can tell which.
+  let neighbour: DuplicateHit | null = null;
   if (url) {
     const hit = await findDuplicate(url);
-    if (hit) throw new DuplicateSubmissionError(hit);
+    // Only an exact collision is refused here. A neighbour on the same domain
+    // is a different product and has to be allowed through, or this backstop
+    // reinstates the very block the caller just decided not to apply.
+    if (hit?.kind === "exact") throw new DuplicateSubmissionError(hit);
+    if (hit) neighbour = hit;
   }
 
   const db = supabaseAdmin();
@@ -460,7 +525,7 @@ export async function createSubmission(
   }
 
   const f = (k: string) => str(fields[k]);
-  const { error } = await db.from("submissions").insert({
+  const { data: inserted, error } = await db.from("submissions").insert({
     reference,
     owner_id: ownerId ?? null,
     name: f("name"),
@@ -480,6 +545,32 @@ export async function createSubmission(
     status,
     source: "form",
     submitted_at: f("submittedAt") || new Date().toISOString(),
-  });
+  })
+    .select("id")
+    .single();
   if (error) throw new Error(error.message);
+
+  // Best effort, and deliberately after the insert: the submission is the
+  // thing that matters, and a note that failed to write is not a reason to
+  // lose it or to show the submitter an error for something they cannot act on.
+  if (neighbour && inserted?.id) {
+    try {
+      const where =
+        neighbour.status === "approved" && neighbour.slug
+          ? `/ai-directory/${neighbour.slug}`
+          : neighbour.status === "approved"
+            ? "already published"
+            : "in review";
+      await db.from("submission_notes").upsert(
+        {
+          submission_id: inserted.id,
+          notes: `Another listing already exists on ${domainOf(url)}: ${neighbour.name || "unnamed"} (${where}). Submitted as a separate product - worth confirming it is one.`,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "submission_id" }
+      );
+    } catch {
+      // Swallowed on purpose. See above.
+    }
+  }
 }

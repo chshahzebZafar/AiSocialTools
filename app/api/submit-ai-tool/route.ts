@@ -307,7 +307,10 @@ export async function POST(req: Request) {
    * this point, so this is not a free database lookup for a bot either.
    */
   const duplicate = await findDuplicate(String(summary.url ?? ""));
-  if (duplicate) {
+  // Only the same page is refused. A different product on a domain that
+  // already has a listing goes through to review like any other submission -
+  // it used to be turned away here and told to send an email.
+  if (duplicate?.kind === "exact") {
     const where =
       duplicate.status === "approved" && duplicate.slug
         ? `It is listed at /ai-directory/${duplicate.slug}.`
@@ -316,7 +319,7 @@ export async function POST(req: Request) {
           : "It has already been submitted and is being reviewed.";
     return NextResponse.json(
       {
-        error: `${duplicate.name || "That tool"} is already in the directory. ${where} If this is a different tool on the same domain, get in touch and we will sort it out.`,
+        error: `${duplicate.name || "That tool"} is already in the directory. ${where} If this is a different page for the same tool, use the one that is listed.`,
         duplicate: true,
         slug: duplicate.slug ?? null,
       },
