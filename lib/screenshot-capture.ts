@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase";
-import { processUpload } from "@/lib/image-pipeline";
+import { processUpload, MAX_CAPTURE_BYTES } from "@/lib/image-pipeline";
 import { BUCKET, insertImage, setImageStatus } from "@/lib/listing-images";
 
 /**
@@ -193,27 +193,81 @@ export async function captureListingShot(opts: {
   const target = normaliseTarget(opts.targetUrl);
   if (!target) return { ok: false, reason: "That listing has no usable public URL." };
 
-  let raw: Buffer | null = null;
-  let used = "";
+  /**
+   * One attempt that produced a usable file, and what we think of it.
+   */
+  type Attempt = {
+    provider: string;
+    data: Buffer;
+    width: number;
+    height: number;
+    bytes: number;
+    verdict: { suspect: boolean; reason: string | null };
+  };
+
+  /*
+   * Each provider is judged before the next is considered.
+   *
+   * The loop used to stop at the first provider that returned anything, which
+   * sounds right until you look at what a Cloudflare interstitial is: HTTP
+   * 200, a valid image, the dimensions we asked for. "Did this provider return
+   * an image" cannot tell a bot check from a site, so the first provider
+   * always won and the second was never tried - including on every one of the
+   * sites where it was the only one that could have helped.
+   *
+   * A block is usually that provider's network being known to the site rather
+   * than the site refusing everyone, so a second provider on different
+   * infrastructure is a real second chance. The cost of looking first is one
+   * extra re-encode, and only on the captures that were going to be held
+   * anyway.
+   */
+  let chosen: Attempt | null = null;
+  let fallback: Attempt | null = null;
+  let attempts = 0;
+
   for (const p of PROVIDERS) {
-    raw = await fetchShot(p, target);
-    if (raw) {
-      used = p.name;
+    const raw = await fetchShot(p, target);
+    if (!raw) continue;
+
+    // Through the same pipeline an upload went through: re-encoded to WebP,
+    // metadata stripped, dimensions checked. A capture is still a file from
+    // the internet and gets no more trust than one a stranger sent us.
+    const processed = await processUpload(raw, { maxBytes: MAX_CAPTURE_BYTES });
+    if (!processed.ok) continue;
+
+    attempts++;
+    const attempt: Attempt = {
+      provider: p.name,
+      data: processed.image.data,
+      width: processed.image.width,
+      height: processed.image.height,
+      bytes: processed.image.bytes,
+      verdict: await assessCapture(processed.image.data),
+    };
+
+    if (!attempt.verdict.suspect) {
+      chosen = attempt;
       break;
     }
+    // Keep the first blocked one. If every provider is blocked we still want a
+    // capture on file for the reviewer to look at, rather than nothing.
+    fallback ??= attempt;
   }
-  if (!raw) return { ok: false, reason: "No provider could capture that site." };
 
-  // Through the same pipeline an upload went through: re-encoded to WebP,
-  // metadata stripped, dimensions checked. A capture is still a file from the
-  // internet and gets no more trust than one a stranger sent us.
-  const processed = await processUpload(raw);
-  if (!processed.ok) return { ok: false, reason: processed.reason };
+  const result = chosen ?? fallback;
+  if (!result) return { ok: false, reason: "No provider could capture that site." };
+
+  // Worth saying when more than one provider was tried and all were blocked:
+  // it tells whoever reads it that a retake is unlikely to change anything.
+  const heldReason =
+    result.verdict.suspect && attempts > 1
+      ? `${result.verdict.reason} Every provider returned the same, so a retake is unlikely to help.`
+      : result.verdict.reason;
 
   const key = opts.slug ? `auto/${opts.slug}` : `auto/${opts.submissionId}`;
   const path = `${key}/${randomUUID()}.webp`;
 
-  const { error: upErr } = await db.storage.from(BUCKET).upload(path, processed.image.data, {
+  const { error: upErr } = await db.storage.from(BUCKET).upload(path, result.data, {
     contentType: "image/webp",
     cacheControl: "31536000",
     upsert: false,
@@ -224,9 +278,9 @@ export async function captureListingShot(opts: {
     submissionId: opts.submissionId ?? null,
     slug: opts.slug ?? null,
     storagePath: path,
-    width: processed.image.width,
-    height: processed.image.height,
-    bytes: processed.image.bytes,
+    width: result.width,
+    height: result.height,
+    bytes: result.bytes,
     caption: null,
     position: 0,
   });
@@ -238,16 +292,15 @@ export async function captureListingShot(opts: {
   // We chose the URL and the site drew the picture, so most captures need no
   // moderation. The exception is the ones that are not the site at all.
   // The row inserts as 'pending', so holding one back means leaving it alone.
-  const verdict = await assessCapture(processed.image.data);
-  if (!verdict.suspect) await setImageStatus(row.id, "approved");
+  if (!result.verdict.suspect) await setImageStatus(row.id, "approved");
 
   return {
     ok: true,
     url: row.url,
     imageId: row.id,
-    provider: used,
-    held: verdict.suspect,
-    heldReason: verdict.reason,
+    provider: result.provider,
+    held: result.verdict.suspect,
+    heldReason,
   };
 }
 
