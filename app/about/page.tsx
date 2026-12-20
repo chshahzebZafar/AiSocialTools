@@ -134,11 +134,8 @@ export default function AboutPage() {
         <section className="relative overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
           <div className="aurora" aria-hidden />
           <div className="absolute inset-0 bg-dot-grid-animated opacity-50" aria-hidden />
-          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
             <Breadcrumbs embedded schema={false} />
-            <Badge variant="accent" className="mb-5">
-              About
-            </Badge>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-zinc-950 dark:text-white tracking-tight leading-[1.05] mb-5">
               Free tools for people who
               <br />
@@ -154,7 +151,7 @@ export default function AboutPage() {
 
         {/* Principles */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
             <div className="mb-12 max-w-2xl">
               <Badge variant="neutral" className="mb-4">
                 Principles
@@ -162,7 +159,7 @@ export default function AboutPage() {
               <h2 className="text-3xl sm:text-4xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-4">
                 What we won&apos;t do.
               </h2>
-              <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-[68ch]">
                 The constraints below are deliberate. They&apos;re what keeps the site fast,
                 trustworthy, and worth bookmarking.
               </p>
@@ -187,7 +184,7 @@ export default function AboutPage() {
 
         {/* What's inside */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
             <div className="mb-12 max-w-2xl">
               <Badge variant="neutral" className="mb-4">
                 Tools
@@ -195,7 +192,7 @@ export default function AboutPage() {
               <h2 className="text-3xl sm:text-4xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-4">
                 Forty-plus tools, one site.
               </h2>
-              <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-[68ch]">
                 Organized into four categories — pick what you need, ignore the rest.
               </p>
             </div>
@@ -219,7 +216,7 @@ export default function AboutPage() {
                 </div>
               ))}
             </div>
-            <ButtonLink href="/tools" variant="primary" size="lg">
+            <ButtonLink href="/ai-directory" variant="primary" size="lg">
               Browse all tools
               <ArrowRight className="w-4 h-4" />
             </ButtonLink>
@@ -228,7 +225,7 @@ export default function AboutPage() {
 
         {/* The person behind it */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
             <Badge variant="neutral" className="mb-6">
               The maker
             </Badge>
@@ -272,7 +269,7 @@ export default function AboutPage() {
 
         {/* What I value */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
             <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-8">
               What I value
             </h2>
@@ -294,7 +291,7 @@ export default function AboutPage() {
 
         {/* Get in touch */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-4">

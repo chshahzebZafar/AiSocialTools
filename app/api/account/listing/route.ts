@@ -29,6 +29,7 @@ const EDITABLE: Record<string, number> = {
   features: 1200,
   twitter: 40,
   founder: 120,
+  videoUrl: 300,
 };
 
 const PRICING = ["Free", "Freemium", "Paid", "Open Source"];
@@ -92,6 +93,25 @@ export async function PATCH(req: Request) {
   }
   if (patch.pricing && !PRICING.includes(patch.pricing)) {
     return NextResponse.json({ error: "That is not a pricing model we list." }, { status: 400 });
+  }
+
+  // The video is optional, so clearing it is allowed - but a value that is
+  // not an http address would be stored and then quietly never render, which
+  // looks to the owner like the save failed.
+  if (patch.videoUrl) {
+    let ok = false;
+    try {
+      const u = new URL(patch.videoUrl);
+      ok = u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      return NextResponse.json(
+        { error: "The video link needs to be a full URL, starting with https://" },
+        { status: 400 }
+      );
+    }
   }
 
   if (Object.keys(patch).length === 0) {

@@ -12,22 +12,12 @@ import { supabaseAdmin } from "@/lib/supabase";
 export const BUCKET = "listing-images";
 
 /**
- * Upload slots, by tier.
- *
- * A free listing gets one so that every listing can show something; a featured
- * one gets four, which is most of what the $5 is for. Counted from the
- * database rather than from what the client claims to already have.
+ * One per listing. The tiered slots - one free, four featured - went with the
+ * owner uploader: a listing now carries a single screenshot taken from its
+ * own site, and the page shows exactly one. A second would be a file nobody
+ * ever sees.
  */
-export const MAX_IMAGES_FREE = 1;
-export const MAX_IMAGES_FEATURED = 4;
-
-/** Slots for a listing, given whether its placement is currently paid. */
-export function imageSlotsFor(featured: boolean): number {
-  return featured ? MAX_IMAGES_FEATURED : MAX_IMAGES_FREE;
-}
-
-/** The ceiling, for anything that needs one number (storage sizing, copy). */
-export const MAX_IMAGES_PER_LISTING = MAX_IMAGES_FEATURED;
+export const MAX_IMAGES_PER_LISTING = 1;
 
 export interface ListingImage {
   id: string;
@@ -129,6 +119,37 @@ export async function approvedImagesForSlug(slug: string): Promise<ListingImage[
 }
 
 /** Approved curated galleries for several slugs at once, keyed by slug. */
+/**
+ * Every image for these slugs, whatever its status.
+ *
+ * Distinct from approvedImagesForSlugs on purpose. A public page asks "what may
+ * I show", so it wants approved only. The capture backfill asks a different
+ * question - "has anyone looked at this listing yet" - and a capture that was
+ * held or declined has been looked at. Answering that one with the approved-only
+ * list is what made the backfill re-capture every Cloudflare block page on every
+ * run, hold it again, and grow the queue without ever making progress.
+ */
+export async function anyImagesForSlugs(
+  slugs: string[]
+): Promise<Record<string, ListingImage[]>> {
+  const out: Record<string, ListingImage[]> = {};
+  const db = supabaseAdmin();
+  if (!db || slugs.length === 0) return out;
+  const CHUNK = 100;
+  for (let i = 0; i < slugs.length; i += CHUNK) {
+    const { data, error } = await db
+      .from("listing_images")
+      .select("*")
+      .in("slug", slugs.slice(i, i + CHUNK))
+      .order("position", { ascending: true });
+    if (error || !data) continue;
+    for (const r of data as Row[]) {
+      if (r.slug) (out[r.slug] ??= []).push(toImage(r));
+    }
+  }
+  return out;
+}
+
 export async function approvedImagesForSlugs(
   slugs: string[]
 ): Promise<Record<string, ListingImage[]>> {
@@ -144,6 +165,37 @@ export async function approvedImagesForSlugs(
   if (error || !data) return out;
   for (const r of data as Row[]) {
     if (r.slug) (out[r.slug] ??= []).push(toImage(r));
+  }
+  return out;
+}
+
+/**
+ * Every image for several submissions at once, keyed by submission id, in all
+ * states - pending, approved and declined.
+ *
+ * The admin list uses this. Reviewing a tool and the screenshot it sent are
+ * the same decision, so they belong on the same card; fetching per row would
+ * mean one query per submission on a page of fifty.
+ */
+export async function imagesForSubmissions(
+  ids: string[]
+): Promise<Record<string, ListingImage[]>> {
+  const out: Record<string, ListingImage[]> = {};
+  const db = supabaseAdmin();
+  if (!db || ids.length === 0) return out;
+  // Chunked: a few hundred ids in one `in` filter makes a URL long enough for
+  // PostgREST to reject it.
+  const CHUNK = 100;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const { data, error } = await db
+      .from("listing_images")
+      .select("*")
+      .in("submission_id", ids.slice(i, i + CHUNK))
+      .order("position", { ascending: true });
+    if (error || !data) continue;
+    for (const r of data as Row[]) {
+      if (r.submission_id) (out[r.submission_id] ??= []).push(toImage(r));
+    }
   }
   return out;
 }

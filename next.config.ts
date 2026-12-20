@@ -59,6 +59,19 @@ const nextConfig: NextConfig = {
   // Redirects for URL canonicalization
   async redirects() {
     return [
+      // www.aisocialtools.co serves the entire site on a second hostname with a
+      // 200. The canonical tag already points at the apex, so Google will most
+      // likely consolidate - but a crawlable duplicate host still spends crawl
+      // budget this domain has none of. A 308 says it unambiguously and costs
+      // nothing. Declarative rather than middleware: middleware.ts is scoped to
+      // /tools and /blog on purpose, and widening it to every route to catch a
+      // hostname would be a far larger blast radius than this needs.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.aisocialtools.co' }],
+        destination: 'https://aisocialtools.co/:path*',
+        permanent: true,
+      },
       // Submitting now requires an account, so the old anonymous form has no
       // route to the new flow. Temporary rather than permanent: this URL has
       // been indexed, and a 308 would hand its place to an auth-gated page.
@@ -75,12 +88,6 @@ const nextConfig: NextConfig = {
         destination: '/:path+',
         permanent: true,
       },
-      // 301 redirect for removed blog post — avoids soft 404 in Search Console
-      {
-        source: '/blog/apple-new-ceo-john-ternus-tim-cook-stepping-down',
-        destination: '/blog',
-        permanent: true,
-      },
       // /ai-tools was the old AI-tools listing; merged into /ai-directory
       {
         source: '/ai-tools',
@@ -89,23 +96,13 @@ const nextConfig: NextConfig = {
       },
       // Author page consolidated into /about.
       { source: '/author',   destination: '/about', permanent: true },
-      // Removed the 15 SaaS-review pages (low-value templated content).
-      // Redirect each to the closest live destination so any inbound links survive.
-      { source: '/tools/buffer',         destination: '/tools/social-media', permanent: true },
-      { source: '/tools/hootsuite',      destination: '/tools/social-media', permanent: true },
-      { source: '/tools/canva',          destination: '/tools/social-media', permanent: true },
-      { source: '/tools/later',          destination: '/tools/social-media', permanent: true },
-      { source: '/tools/sprout-social',  destination: '/tools/social-media', permanent: true },
-      { source: '/tools/adobe-express',  destination: '/tools/social-media', permanent: true },
-      { source: '/tools/socialbakers',   destination: '/tools/social-media', permanent: true },
-      { source: '/tools/brandwatch',     destination: '/tools/social-media', permanent: true },
-      { source: '/tools/linktree',       destination: '/tools/social-media', permanent: true },
+      // The 15 SaaS-review pages were removed. Only Grammarly still redirects:
+      // it has a real destination in the directory. The other 14 pointed at
+      // /tools/social-media, and /tools/* is 410 Gone since cd105b4 - so they
+      // resolved 308 -> 410, a two-hop chain ending in the same answer the
+      // source would have given on its own. Deleted, so middleware.ts 410s them
+      // directly. Same reason the finance/pdf/hub redirects below are gone.
       { source: '/tools/grammarly',      destination: '/ai-directory/grammarly', permanent: true },
-      { source: '/tools/capcut',         destination: '/tools/social-media', permanent: true },
-      { source: '/tools/unsplash',       destination: '/tools/social-media', permanent: true },
-      { source: '/tools/mention',        destination: '/tools/social-media', permanent: true },
-      { source: '/tools/tailwind',       destination: '/tools/social-media', permanent: true },
-      { source: '/tools/buzzsumo',       destination: '/tools/social-media', permanent: true },
 
       // Construction calculators moved to their own site (freeconstructiontools.com)
       // with FLAT URLs (e.g. /tools/construction/concrete-calculator -> /concrete-calculator).
@@ -113,20 +110,8 @@ const nextConfig: NextConfig = {
       { source: '/tools/construction', destination: 'https://freeconstructiontools.com', permanent: true },
       { source: '/tools/construction/:slug*', destination: 'https://freeconstructiontools.com/:slug*', permanent: true },
 
-      // Removed non-social categories — the site is now focused on social media + AI.
-      // Finance/health/education calculators and the coming-soon placeholders all
-      // 301-redirect to the /tools hub so any inbound links / bookmarks survive.
-      { source: '/tools/:cat(finance|health-fitness|education|real-estate|developer|location|file-tools|math|cooking|everyday|science)', destination: '/tools', permanent: true },
-      { source: '/tools/:cat(finance|health-fitness|education|real-estate|developer|location|file-tools|math|cooking|everyday|science)/:slug*', destination: '/tools', permanent: true },
 
-      // Off-brand document/file utilities removed to keep the site focused on
-      // social media + AI. PDF tools and the favicon generator 301 to /tools.
-      { source: '/tools/:tool(pdf-merger|pdf-splitter|pdf-to-image|image-to-pdf|word-to-pdf|favicon-generator)', destination: '/tools', permanent: true },
 
-      // Old curated hub pages were replaced by platform/function categories.
-      { source: '/tools/instagram-tools', destination: '/tools/instagram', permanent: true },
-      { source: '/tools/youtube-tools', destination: '/tools/youtube', permanent: true },
-      { source: '/tools/image-tools', destination: '/tools/image-design', permanent: true },
     ];
   },
 
@@ -204,7 +189,7 @@ const nextConfig: NextConfig = {
           // Content Security Policy
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://cdn.jsdelivr.net https://unpkg.com https://pagead2.googlesyndication.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://analytics.google.com https://www.google.com https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://api.datamuse.com https://www.google-analytics.com https://www.googletagmanager.com https://cdn.jsdelivr.net https://unpkg.com https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://firebase.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://image.pollinations.ai https://api.remove.bg https://api.replicate.com https://replicate.delivery https://*.replicate.delivery https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net; frame-src 'self' https://accounts.google.com https://*.supabase.co https://googleads.g.doubleclick.net https://challenges.cloudflare.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com; media-src 'self' blob: https:;"
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://cdn.jsdelivr.net https://unpkg.com https://pagead2.googlesyndication.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://analytics.google.com https://www.google.com https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://api.datamuse.com https://www.google-analytics.com https://www.googletagmanager.com https://cdn.jsdelivr.net https://unpkg.com https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://firebase.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://image.pollinations.ai https://api.remove.bg https://api.replicate.com https://replicate.delivery https://*.replicate.delivery https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net; frame-src 'self' https://accounts.google.com https://*.supabase.co https://googleads.g.doubleclick.net https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com; media-src 'self' blob: https:;"
           },
           // Cache Control for HTML pages — must-revalidate so content updates are picked up
           {

@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next'
 import { directoryCollections } from '@/lib/directory-collections'
 import { toolReviews } from '@/lib/tool-reviews'
-import { indexableCategorySlugs } from '@/lib/category-indexing'
+import { indexableCategories } from '@/lib/category-indexing'
+import type { AIDirectoryTool } from '@/lib/ai-directory'
 
 // Async because the directory category counts come from the live store, so a
 // category that crosses the threshold when a tool is approved in /admin starts
@@ -11,9 +12,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Static date groups — avoids every page appearing "modified today" on every deploy.
   // Update CONTENT_REFRESHED when you do a meaningful content pass.
-  const CONTENT_REFRESHED = new Date('2026-06-12')  // content pass: tool-page SEO copy + hero redesign + new blog posts
-  const STATIC_PAGE_DATE  = new Date('2026-01-01')  // structural pages that rarely change
-  const LEGAL_PAGE_DATE   = new Date('2025-06-01')  // privacy / terms — changes rarely
+  // 4e9be5b rewrote every page template listed here - shell widths, palette,
+  // headings, copy and the dead /tools links - so this is the honest date for
+  // anything whose content is the template. It was '2026-06-12', which told
+  // Google the site was six months staler than it actually is.
+  const CONTENT_REFRESHED = new Date('2026-12-19')
+  const STATIC_PAGE_DATE  = new Date('2026-12-19')  // about / contact - copy changed in the same pass
+  // Legal text itself is unchanged; only its palette moved. Claiming a content
+  // change here would be untrue and buys nothing.
+  const LEGAL_PAGE_DATE   = new Date('2025-06-01')
+
+  /**
+   * The later of the editorial date and the newest tool on the page.
+   *
+   * A category's content genuinely changes when a tool joins it, and that
+   * happens on approval in /admin rather than on deploy - so a hardcoded date
+   * would go stale the moment someone approves a submission.
+   */
+  const newestChange = (tools: AIDirectoryTool[], floor: Date): Date => {
+    let newest = floor
+    for (const t of tools) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t.addedAt ?? '')) continue
+      const d = new Date(t.addedAt)
+      if (!Number.isNaN(d.getTime()) && d > newest) newest = d
+    }
+    return newest
+  }
 
   // Homepage - Highest priority
   const homepage: MetadataRoute.Sitemap[0] = {
@@ -116,10 +140,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // only, ignoring the live Supabase set and subcategory matches - so
   // ai-models-apis and ai-agents-automation served "index, follow" with 7 and
   // 15 tools on them while being absent from this file entirely.
-  const indexableSlugs = await indexableCategorySlugs()
-  const directoryCategoryPages: MetadataRoute.Sitemap = indexableSlugs.map((slug) => ({
+  const indexableCats = await indexableCategories()
+  const directoryCategoryPages: MetadataRoute.Sitemap = indexableCats.map(({ slug, tools }) => ({
     url: `${baseUrl}/ai-directory/category/${slug}`,
-    lastModified: CONTENT_REFRESHED,
+    lastModified: newestChange(tools, CONTENT_REFRESHED),
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }))

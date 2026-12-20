@@ -45,6 +45,20 @@ async function lib() {
 /** Hard ceiling on what we accept, checked against the bytes we actually got. */
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 
+/**
+ * The same ceiling for an automatic capture, which is a different situation.
+ *
+ * 2 MB is the right limit for a file a stranger sends us: it caps what an
+ * upload form will even read. A capture is ours - we chose the URL, asked for
+ * the dimensions, and the bytes come from a provider we picked - and a
+ * full-page PNG from one of them runs to several megabytes before it is
+ * re-encoded to a WebP of about fifty kilobytes. Judging it on the bytes that
+ * arrive throws away a good screenshot for no gain: the guard against a
+ * decompression bomb is MAX_INPUT_PIXELS, which is checked before any decode
+ * and is unchanged.
+ */
+export const MAX_CAPTURE_BYTES = 16 * 1024 * 1024; // 16 MB
+
 /** Guards against decompression bombs, checked before any full decode. */
 const MAX_INPUT_PIXELS = 40_000_000; // 40 MP
 const MAX_INPUT_DIMENSION = 10_000;
@@ -111,14 +125,18 @@ function sniffFormat(buf: Buffer): "png" | "jpeg" | "webp" | "gif" | null {
   return null;
 }
 
-export async function processUpload(input: Buffer): Promise<ImageResult> {
+export async function processUpload(
+  input: Buffer,
+  opts: { maxBytes?: number } = {}
+): Promise<ImageResult> {
+  const maxBytes = opts.maxBytes ?? MAX_UPLOAD_BYTES;
   if (input.length === 0) {
     return { ok: false, reason: "That file was empty." };
   }
-  if (input.length > MAX_UPLOAD_BYTES) {
+  if (input.length > maxBytes) {
     return {
       ok: false,
-      reason: `Images must be under ${Math.floor(MAX_UPLOAD_BYTES / 1024 / 1024)} MB. That one is ${(input.length / 1024 / 1024).toFixed(1)} MB.`,
+      reason: `Images must be under ${Math.floor(maxBytes / 1024 / 1024)} MB. That one is ${(input.length / 1024 / 1024).toFixed(1)} MB.`,
     };
   }
 

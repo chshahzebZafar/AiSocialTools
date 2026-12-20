@@ -47,16 +47,55 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const imageId = String(body.imageId ?? "").trim();
+  // One id or many. The queue runs to hundreds after a backfill, and deciding
+  // those one request at a time is the kind of work a person gives up halfway
+  // through - which leaves the queue in a worse state than not starting.
+  const ids = Array.isArray(body.imageIds)
+    ? body.imageIds.map((v) => String(v).trim()).filter(Boolean)
+    : [String(body.imageId ?? "").trim()].filter(Boolean);
   const action = String(body.action ?? "").trim();
   const note = String(body.note ?? "").trim().slice(0, 200);
 
-  if (!imageId || !["approve", "decline", "delete"].includes(action)) {
+  if (ids.length === 0 || !["approve", "decline", "delete"].includes(action)) {
     return NextResponse.json(
-      { error: "imageId and a valid action are required." },
+      { error: "An image id and a valid action are required." },
       { status: 400 }
     );
   }
+
+  // A ceiling, so one request cannot turn into an unbounded run of storage
+  // deletes. The client sends the rest in a second batch.
+  const MAX_BATCH = 100;
+  if (ids.length > MAX_BATCH) {
+    return NextResponse.json(
+      { error: `That is ${ids.length} images at once. The limit is ${MAX_BATCH}.` },
+      { status: 400 }
+    );
+  }
+
+  // Many ids: report per-id outcomes rather than failing the whole batch on one
+  // bad row. A single missing image should not strand the other ninety-nine.
+  if (ids.length > 1) {
+    let done = 0;
+    const failed: string[] = [];
+    for (const id of ids) {
+      const img = await findImage(id);
+      if (!img) { failed.push(id); continue; }
+      const ok =
+        action === "delete"
+          ? await deleteImage(img.id, img.storagePath)
+          : await setImageStatus(
+              img.id,
+              action === "approve" ? "approved" : "declined",
+              note || undefined
+            );
+      if (ok) done++;
+      else failed.push(id);
+    }
+    return NextResponse.json({ ok: true, done, failed, total: ids.length });
+  }
+
+  const imageId = ids[0];
 
   const image = await findImage(imageId);
   if (!image) {

@@ -6,6 +6,7 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Check, Info } from "lucide-react";
+import { getOGImageUrl } from "@/lib/og-image-generator";
 
 /**
  * Directory pricing: a free listing and a $5 featured placement.
@@ -30,6 +31,7 @@ export const metadata: Metadata = {
       "Free permanent listings. $5 once for lifetime featured placement, clearly labelled.",
     url: "https://aisocialtools.co/pricing",
     type: "website",
+    images: [getOGImageUrl("default")],
   },
   robots: { index: true, follow: true },
 };
@@ -83,9 +85,8 @@ export default function PricingPage() {
         <section className="relative overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
           <div className="aurora" aria-hidden />
           <div className="absolute inset-0 bg-dot-grid-animated opacity-50" aria-hidden />
-          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <Breadcrumbs embedded />
-            <Badge variant="neutral" className="mb-3">Pricing</Badge>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-zinc-950 dark:text-white tracking-tight leading-tight mb-5">
               Listing is free. Standing out costs ${FEATURED_PRICE_USD}, once.
             </h1>
@@ -100,7 +101,7 @@ export default function PricingPage() {
 
         {/* The two plans */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
             <div className="grid md:grid-cols-2 gap-5">
               {/* Free */}
               <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 flex flex-col">
@@ -160,7 +161,7 @@ export default function PricingPage() {
 
         {/* How it works */}
         <section className="border-b border-zinc-200 dark:border-zinc-800">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <h2 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-7">
               How it works
             </h2>
@@ -194,7 +195,7 @@ export default function PricingPage() {
         </section>
 
         <section>
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
             <h2 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-2">
               Start with the free listing
             </h2>

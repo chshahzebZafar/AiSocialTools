@@ -10,7 +10,6 @@ import { AuthScreen } from "@/components/account/AuthScreen";
 import { ListingStatus, FeaturedBadge } from "@/components/account/ListingStatus";
 import { ToolIcon } from "@/components/ToolIcon";
 import { supabaseBrowser } from "@/lib/supabase";
-import { ScreenshotManager } from "@/components/account/ScreenshotManager";
 import { ArrowLeft, ArrowUpRight, Check, Clock, Copy, Loader2, Pencil, Star, X } from "lucide-react";
 import { aiCategories } from "@/lib/ai-directory";
 
@@ -38,6 +37,7 @@ type Listing = {
   features: string;
   twitter: string;
   founder: string;
+  video_url: string;
   slug: string | null;
   status: string;
   sponsored: boolean;
@@ -71,6 +71,7 @@ export default function ListingPage() {
   const [form, setForm] = useState({
     name: "", tagline: "", description: "", category: "",
     pricing: "", pricing_details: "", features: "", twitter: "", founder: "",
+    video_url: "",
   });
 
   function startEditing(r: Listing) {
@@ -79,6 +80,7 @@ export default function ListingPage() {
       category: r.category ?? "", pricing: r.pricing ?? "",
       pricing_details: r.pricing_details ?? "", features: r.features ?? "",
       twitter: r.twitter ?? "", founder: r.founder ?? "",
+      video_url: r.video_url ?? "",
     });
     setSaved("");
     setError("");
@@ -105,6 +107,7 @@ export default function ListingPage() {
           pricingDetails: form.pricing_details,
           features: form.features,
           twitter: form.twitter,
+          videoUrl: form.video_url,
           founder: form.founder,
         }),
       });
@@ -264,7 +267,7 @@ export default function ListingPage() {
     <div className="flex flex-col min-h-screen bg-white dark:bg-zinc-950">
       <Header />
       <main className="flex-1">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           <Link
             href="/account"
             className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-white transition-colors mb-6"
@@ -467,20 +470,6 @@ export default function ListingPage() {
                 </div>
               )}
 
-              {/* Screenshots. Shown for every listing that is not declined:
-                  a featured one gets the uploader, and the rest get one line
-                  saying what featuring would give them - which is a more
-                  honest upsell than hiding the section entirely. */}
-              {row.status !== "declined" && row.status !== "awaiting_payment" && (
-                <div className="mb-6">
-                  <ScreenshotManager
-                    reference={reference}
-                    accessToken={session?.access_token}
-                    featured={row.sponsored}
-                  />
-                </div>
-              )}
-
               {error && <p className="text-sm text-red-600 dark:text-red-400 mb-6">{error}</p>}
 
               {saved && (
@@ -567,6 +556,18 @@ export default function ListingPage() {
                           onChange={(e) => setForm({ ...form, twitter: e.target.value })}
                           className={editField + " h-10"} />
                       </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="e-video" className={editLabel}>Video (optional)</label>
+                      <input id="e-video" type="url" inputMode="url" value={form.video_url}
+                        maxLength={300} placeholder="https://youtube.com/watch?v=..."
+                        onChange={(e) => setForm({ ...form, video_url: e.target.value })}
+                        className={editField + " h-10"} />
+                      <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                        A demo or walkthrough, played on your listing page. YouTube, Vimeo and
+                        Loom play in place; any other link is shown as a link.
+                      </p>
                     </div>
                   </div>
 

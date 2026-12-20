@@ -68,7 +68,7 @@ function Section({
 }) {
   return (
     <section className="border-b border-zinc-200 dark:border-zinc-800 last:border-0">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
         <div className="flex items-baseline gap-3 mb-2">
           <h2 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">
             {title}
@@ -144,11 +144,8 @@ export default async function SiteMapPage() {
         <section className="relative overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
           <div className="aurora" aria-hidden />
           <div className="absolute inset-0 bg-dot-grid-animated opacity-50" aria-hidden />
-          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
             <Breadcrumbs embedded schema={false} />
-            <Badge variant="accent" className="mb-5">
-              Site Map
-            </Badge>
             <h1 className="text-4xl sm:text-5xl font-semibold text-zinc-950 dark:text-white tracking-tight mb-4">
               Every page, in one place
             </h1>

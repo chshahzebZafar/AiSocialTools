@@ -122,7 +122,7 @@ export default function ShareButtons({
 
   return (
     <div className={`flex items-center gap-2 flex-wrap ${className}`}>
-      <span className="text-sm font-medium text-slate-700 dark:text-slate-300 mr-2">Share:</span>
+      <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mr-2">Share:</span>
       
       {/* WhatsApp */}
       <button
@@ -138,7 +138,7 @@ export default function ShareButtons({
       {/* Twitter/X */}
       <button
         onClick={handleTwitter}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-lg transition-colors text-sm font-medium"
+        className="flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-zinc-800 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-white rounded-lg transition-colors text-sm font-medium"
         title="Share on Twitter/X"
         aria-label="Share on Twitter/X"
       >
@@ -149,7 +149,7 @@ export default function ShareButtons({
       {/* Facebook */}
       <button
         onClick={handleFacebook}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm font-medium"
+        className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm font-medium"
         title="Share on Facebook"
         aria-label="Share on Facebook"
       >
@@ -163,7 +163,7 @@ export default function ShareButtons({
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors text-sm font-medium ${
           copied
             ? "bg-green-500 hover:bg-green-600 text-white"
-            : "bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300"
+            : "bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-zinc-700 dark:text-zinc-300"
         }`}
         title={resultText ? "Copy result" : "Copy link"}
         aria-label={resultText ? "Copy result" : "Copy link"}
@@ -185,7 +185,7 @@ export default function ShareButtons({
       {canUseNativeShare && (
         <button
           onClick={handleNativeShare}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 rounded-lg transition-colors text-sm font-medium sm:hidden"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg transition-colors text-sm font-medium sm:hidden"
           title="Share"
           aria-label="Share"
           suppressHydrationWarning
