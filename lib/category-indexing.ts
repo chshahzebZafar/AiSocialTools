@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { aiDirectoryTools, type AIDirectoryTool } from "@/lib/ai-directory";
 import { getPublishedTools } from "@/lib/directory-store";
 import { directoryCategories, MIN_TOOLS_TO_INDEX } from "@/lib/directory-categories";
@@ -19,11 +20,22 @@ import { directoryCategories, MIN_TOOLS_TO_INDEX } from "@/lib/directory-categor
  * submission is approved in /admin, and a category that crosses the threshold
  * should start being advertised without waiting for a deploy.
  */
+/**
+ * One store read per render pass, not per category.
+ *
+ * indexableCategorySlugs() walks 27 categories and each call used to issue its
+ * own Supabase query, so building the sitemap alone cost 27 round-trips and a
+ * category page cost two. React's cache() dedupes within a single render and
+ * does NOT persist between requests, so an approval in /admin still shows up on
+ * the next request without a deploy - the behaviour the note below depends on.
+ */
+const publishedToolsOnce = cache(getPublishedTools);
+
 export async function toolsInCategory(name: string): Promise<AIDirectoryTool[]> {
   const curated = aiDirectoryTools.filter(
     (t) => t.approved && (t.category === name || t.subcategories?.includes(name as never))
   );
-  const live = (await getPublishedTools()).filter((t) => t.category === name);
+  const live = (await publishedToolsOnce()).filter((t) => t.category === name);
   const taken = new Set(curated.map((t) => t.slug));
   return [...curated, ...live.filter((t) => !taken.has(t.slug))];
 }
@@ -33,10 +45,21 @@ export async function toolsInCategory(name: string): Promise<AIDirectoryTool[]> 
  * pages themselves apply.
  */
 export async function indexableCategorySlugs(): Promise<string[]> {
-  const out: string[] = [];
+  return (await indexableCategories()).map((c) => c.slug);
+}
+
+/**
+ * The same set, but carrying each category's tools so a caller can date the
+ * page from them. The sitemap needs this: a category's content genuinely
+ * changes when a tool joins it, and lastmod should say so.
+ */
+export async function indexableCategories(): Promise<
+  { slug: string; tools: AIDirectoryTool[] }[]
+> {
+  const out: { slug: string; tools: AIDirectoryTool[] }[] = [];
   for (const c of directoryCategories) {
     const tools = await toolsInCategory(c.name);
-    if (tools.length >= MIN_TOOLS_TO_INDEX) out.push(c.slug);
+    if (tools.length >= MIN_TOOLS_TO_INDEX) out.push({ slug: c.slug, tools });
   }
   return out;
 }

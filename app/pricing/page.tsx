@@ -6,6 +6,7 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Check, Info } from "lucide-react";
+import { getOGImageUrl } from "@/lib/og-image-generator";
 
 /**
  * Directory pricing: a free listing and a $5 featured placement.
@@ -30,6 +31,7 @@ export const metadata: Metadata = {
       "Free permanent listings. $5 once for lifetime featured placement, clearly labelled.",
     url: "https://aisocialtools.co/pricing",
     type: "website",
+    images: [getOGImageUrl("default")],
   },
   robots: { index: true, follow: true },
 };

@@ -15,6 +15,7 @@ import {
 import { toolsInCategory } from "@/lib/category-indexing";
 import { outboundRel } from "@/lib/outbound-rel";
 import { ArrowLeft, ArrowUpRight, BadgeCheck, Check } from "lucide-react";
+import { getOGImageUrl } from "@/lib/og-image-generator";
 
 /**
  * Category pages - the directory's indexable surface.
@@ -58,7 +59,13 @@ export async function generateMetadata({
     title: `${category.heading} — Reviewed & Compared`,
     description,
     alternates: { canonical: url },
-    openGraph: { title: category.heading, description, url, type: "website" },
+    openGraph: {
+      title: category.heading,
+      description,
+      url,
+      type: "website",
+      images: [getOGImageUrl("default")],
+    },
     // Indexable only once the page has enough reviewed tools to be worth
     // reading. See MIN_TOOLS_TO_INDEX.
     robots:

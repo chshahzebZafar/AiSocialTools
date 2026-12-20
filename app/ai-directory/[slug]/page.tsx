@@ -18,6 +18,7 @@ import { getPublishedToolBySlug } from "@/lib/directory-store";
 import { approvedImages, approvedImagesForSlug } from "@/lib/listing-images";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { outboundRel } from "@/lib/outbound-rel";
+import { getOGImageUrl } from "@/lib/og-image-generator";
 
 // Approved submissions are published from Firestore without a deploy, so this
 // route must also serve slugs that did not exist at build time. Those render on
@@ -82,11 +83,13 @@ export async function generateMetadata({
       type: "article",
       url,
       siteName: "AISocialTools",
+      images: [getOGImageUrl("default")],
     },
     twitter: {
       card: "summary_large_image",
       title: `${tool.name} — ${tool.tagline}`,
       description,
+      images: [getOGImageUrl("default")],
     },
     alternates: { canonical: url },
     // Directory entries are noindex until they carry original analysis —

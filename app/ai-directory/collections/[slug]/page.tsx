@@ -15,6 +15,7 @@ import {
 import { getCategorySlug } from "@/lib/directory-categories";
 import { outboundRel } from "@/lib/outbound-rel";
 import { ArrowLeft, ArrowUpRight, Check, Info } from "lucide-react";
+import { getOGImageUrl } from "@/lib/og-image-generator";
 
 /**
  * Collection pages - "best free AI video generators", not "category: Video".
@@ -64,6 +65,7 @@ export async function generateMetadata({
       description: collection.description,
       url,
       type: "article",
+      images: [getOGImageUrl("default")],
     },
     robots: { index: true, follow: true },
   };
